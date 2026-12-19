@@ -26,10 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.resq.model.PoliceAssignmentsModel
-import com.example.resq.repository.PoliceAssignmentsRepoImpl
 import com.example.resq.ui.theme.ResQTheme
-import com.example.resq.viewmodel.PoliceAssignmentsViewModel
 
 class PoliceAssignmentsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -49,12 +46,9 @@ class PoliceAssignmentsActivity : ComponentActivity() {
 }
 
 @Composable
-fun PoliceAssignmentsScreen(
-    viewModel: PoliceAssignmentsViewModel? = if (LocalInspectionMode.current) null else remember {
-        runCatching { PoliceAssignmentsViewModel(PoliceAssignmentsRepoImpl()) }.getOrNull()
-    }
-) {
+fun PoliceAssignmentsScreen() {
     val context = LocalContext.current
+    val viewModel: UiOnlyPoliceAssignmentsController? = remember { UiOnlyPoliceAssignmentsController() }
     var assignmentsModel by remember { mutableStateOf(PoliceAssignmentsModel()) }
     var selectedTab by remember { mutableStateOf("All") }
     var selectedId by remember { mutableStateOf("") }
@@ -401,7 +395,7 @@ fun PoliceAssignmentsScreen(
 
                                         OutlinedButton(
                                             onClick = {
-                                                context.startActivity(Intent(context, MapActivity::class.java))
+                                                uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "MapActivity"))
                                             },
                                             shape = RoundedCornerShape(12.dp),
                                             border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
@@ -426,6 +420,57 @@ fun PoliceAssignmentsScreen(
 @Composable
 fun PoliceAssignmentsPreview() {
     ResQTheme {
-        PoliceAssignmentsScreen(viewModel = null)
+        PoliceAssignmentsScreen()
     }
+}
+
+
+private data class PoliceQueueAssignmentItem(
+    val assignmentId: String,
+    val title: String,
+    val category: String,
+    val location: String,
+    val distanceKm: String,
+    val etaText: String,
+    val severity: String,
+    val status: String,
+    val timeAgo: String,
+    val citizenName: String,
+    val citizenPhone: String,
+    val coordinatesText: String,
+    val description: String,
+    val latitude: Double,
+    val longitude: Double,
+    val notes: String = ""
+)
+
+private data class PoliceAssignmentsModel(
+    val assignments: List<PoliceQueueAssignmentItem> = listOf(
+        PoliceQueueAssignmentItem("#RQ-4821", "Road Accident — Thamel Marg", "Road Accident", "Thamel Marg, Kathmandu", "0.9 km", "ETA 4m", "HIGH", "PENDING", "2m ago", "Aarav Shrestha", "+977-9841-234567", "27.7154, 85.3123", "Two-wheeler collision near Thamel Chowk.", 27.7154, 85.3123),
+        PoliceQueueAssignmentItem("#RQ-4818", "Theft / Crime — Lazimpat", "Theft / Crime", "Lazimpat Rd, Kathmandu", "1.3 km", "ETA 6m", "HIGH", "ON THE WAY", "11m ago", "Suman Karki", "+977-9841-220194", "27.7212, 85.3192", "Purse snatching near bus stop.", 27.7212, 85.3192)
+    ),
+    val pendingCount: Int = 1,
+    val activeCount: Int = 1,
+    val doneCount: Int = 0
+)
+
+private class UiOnlyPoliceAssignmentsController {
+    private var model = PoliceAssignmentsModel()
+    fun getAssignments(callback: (Boolean, PoliceAssignmentsModel, String) -> Unit) = callback(true, model, "Loaded")
+    fun updateResponseStatus(id: String, newStatus: String, callback: (Boolean, String) -> Unit) {
+        val list = model.assignments.map { if (it.assignmentId == id) it.copy(status = newStatus) else it }
+        model = model.copy(assignments = list, pendingCount = list.count { it.status == "PENDING" }, activeCount = list.count { it.status in listOf("ACCEPTED", "ON THE WAY", "ARRIVED") }, doneCount = list.count { it.status == "RESOLVED" })
+        callback(true, "Status updated to $newStatus (UI Preview)")
+    }
+    fun saveProgressNote(id: String, note: String, callback: (Boolean, String) -> Unit) {
+        val list = model.assignments.map { if (it.assignmentId == id) it.copy(notes = note) else it }
+        model = model.copy(assignments = list)
+        callback(true, "Progress note saved (UI Preview)")
+    }
+}
+
+
+private fun uiOnlyNavigate(context: android.content.Context, intent: Intent) {
+    val target = intent.getStringExtra("UI_TARGET") ?: "Next Screen"
+    android.widget.Toast.makeText(context, "UI Preview -> $target", android.widget.Toast.LENGTH_SHORT).show()
 }

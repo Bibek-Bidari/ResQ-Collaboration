@@ -1,4 +1,6 @@
 package com.example.resq.view
+import android.widget.Toast
+import android.content.Intent
 
 import android.app.DatePickerDialog
 import android.os.Bundle
@@ -30,11 +32,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.example.resq.model.SuperAdminHistoryModel
-import com.example.resq.repository.SuperAdminHistoryRepoImpl
 import com.example.resq.ui.theme.ResQTheme
-import com.example.resq.viewmodel.SuperAdminHistoryViewModel
-import com.example.resq.viewmodel.filterSuperAdminHistory
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -58,12 +56,9 @@ class SuperAdminHistoryActivity : ComponentActivity() {
 }
 
 @Composable
-fun SuperAdminHistoryScreen(
-    viewModel: SuperAdminHistoryViewModel? = if (LocalInspectionMode.current) null else remember {
-        runCatching { SuperAdminHistoryViewModel(SuperAdminHistoryRepoImpl()) }.getOrNull()
-    }
-) {
+fun SuperAdminHistoryScreen() {
     val context = LocalContext.current
+    val viewModel: UiOnlySuperAdminHistoryController? = remember { UiOnlySuperAdminHistoryController() }
     val lifecycleOwner = LocalLifecycleOwner.current
     var historyModel by remember { mutableStateOf(SuperAdminHistoryModel()) }
     var selectedFilter by remember { mutableStateOf("All") }
@@ -453,6 +448,57 @@ private fun DateSelectorBox(
 @Composable
 fun SuperAdminHistoryPreview() {
     ResQTheme {
-        SuperAdminHistoryScreen(viewModel = null)
+        SuperAdminHistoryScreen()
     }
+}
+
+
+private data class SuperAdminHistoryItem(
+    val id: String = "",
+    val supervisorName: String = "",
+    val email: String = "",
+    val station: String = "",
+    val eventType: String = "REGISTERED",
+    val title: String = "",
+    val timestamp: Long = 0L,
+    val formattedDateTime: String = "",
+    val isActive: Boolean = false
+)
+
+private data class SuperAdminHistoryModel(
+    val items: List<SuperAdminHistoryItem> = listOf(
+        SuperAdminHistoryItem("H1", "Bibek Adhikari", "bibek@resq.gov.np", "Kathmandu HQ", "REGISTERED", "Supervisor Account Created", System.currentTimeMillis() - 3_600_000L, "18 Dec 2026, 02:30 PM", true),
+        SuperAdminHistoryItem("H2", "Anita Basnet", "anita@resq.gov.np", "Lalitpur DPO", "INVITED", "Invitation Sent", System.currentTimeMillis() - 86_400_000L, "17 Dec 2026, 11:00 AM", false)
+    ),
+    val totalCreatedCount: Int = 1,
+    val totalInvitedCount: Int = 1
+)
+
+private fun filterSuperAdminHistory(
+    items: List<SuperAdminHistoryItem>,
+    eventFilter: String,
+    fromMillis: Long?,
+    toMillis: Long?
+): List<SuperAdminHistoryItem> {
+    return items.filter { item ->
+        val matchesType = when (eventFilter) {
+            "Account Created" -> item.eventType == "REGISTERED"
+            "Invited" -> item.eventType == "INVITED"
+            "Activated" -> item.eventType == "ACTIVATED"
+            else -> true
+        }
+        val matchesFrom = fromMillis == null || item.timestamp >= fromMillis
+        val matchesTo = toMillis == null || item.timestamp <= toMillis
+        matchesType && matchesFrom && matchesTo
+    }
+}
+
+private class UiOnlySuperAdminHistoryController {
+    fun getHistory(callback: (Boolean, SuperAdminHistoryModel, String) -> Unit) = callback(true, SuperAdminHistoryModel(), "Loaded")
+}
+
+
+private fun uiOnlyNavigate(context: android.content.Context, intent: Intent) {
+    val target = intent.getStringExtra("UI_TARGET") ?: "Next Screen"
+    android.widget.Toast.makeText(context, "UI Preview -> $target", android.widget.Toast.LENGTH_SHORT).show()
 }

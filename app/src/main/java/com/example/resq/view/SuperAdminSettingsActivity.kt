@@ -1,4 +1,5 @@
 package com.example.resq.view
+import android.content.Intent
 
 import android.os.Bundle
 import android.widget.Toast
@@ -27,9 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.resq.repository.SuperAdminSettingsRepoImpl
 import com.example.resq.ui.theme.ResQTheme
-import com.example.resq.viewmodel.SuperAdminSettingsViewModel
 
 class SuperAdminSettingsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -49,12 +48,9 @@ class SuperAdminSettingsActivity : ComponentActivity() {
 }
 
 @Composable
-fun SuperAdminSettingsScreen(
-    viewModel: SuperAdminSettingsViewModel? = if (LocalInspectionMode.current) null else remember {
-        runCatching { SuperAdminSettingsViewModel(SuperAdminSettingsRepoImpl()) }.getOrNull()
-    }
-) {
+fun SuperAdminSettingsScreen() {
     val context = LocalContext.current
+    val viewModel: UiOnlySuperAdminSettingsController? = remember { UiOnlySuperAdminSettingsController() }
     var name by remember { mutableStateOf("Rajendra Karki") }
     var phone by remember { mutableStateOf("+977-9851100223") }
     var showEditProfile by remember { mutableStateOf(false) }
@@ -315,6 +311,29 @@ fun SuperAdminSettingsScreen(
 @Composable
 fun SuperAdminSettingsPreview() {
     ResQTheme {
-        SuperAdminSettingsScreen(viewModel = null)
+        SuperAdminSettingsScreen()
     }
+}
+
+
+private data class SuperAdminSettingsModel(
+    val fullName: String = "Rajendra Karki",
+    val adminId: String = "SA-001",
+    val email: String = "rajendra.karki@resq.gov.np",
+    val phone: String = "+977-9851100223",
+    val criticalAlertsEnabled: Boolean = true,
+    val inviteAuditAlertsEnabled: Boolean = true
+)
+
+private class UiOnlySuperAdminSettingsController {
+    fun getSettings(callback: (Boolean, SuperAdminSettingsModel, String) -> Unit) = callback(true, SuperAdminSettingsModel(), "Loaded")
+    fun updateProfile(name: String, phone: String, callback: (Boolean, String) -> Unit) = callback(true, "Profile updated (UI Preview)")
+    fun updatePassword(curPw: String, newPw: String, callback: (Boolean, String) -> Unit) = callback(true, "Password updated (UI Preview)")
+    fun signOut(callback: (Boolean, String) -> Unit) = callback(true, "Signed out (UI Preview)")
+}
+
+
+private fun uiOnlyNavigate(context: android.content.Context, intent: Intent) {
+    val target = intent.getStringExtra("UI_TARGET") ?: "Next Screen"
+    android.widget.Toast.makeText(context, "UI Preview -> $target", android.widget.Toast.LENGTH_SHORT).show()
 }

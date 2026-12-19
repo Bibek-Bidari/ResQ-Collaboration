@@ -32,11 +32,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.example.resq.model.SuperAdminSupervisorItem
-import com.example.resq.model.SuperAdminSupervisorsModel
-import com.example.resq.repository.SuperAdminSupervisorsRepoImpl
 import com.example.resq.ui.theme.ResQTheme
-import com.example.resq.viewmodel.SuperAdminSupervisorsViewModel
 
 class SuperAdminSupervisorsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,12 +52,9 @@ class SuperAdminSupervisorsActivity : ComponentActivity() {
 }
 
 @Composable
-fun SuperAdminSupervisorsScreen(
-    viewModel: SuperAdminSupervisorsViewModel? = if (LocalInspectionMode.current) null else remember {
-        runCatching { SuperAdminSupervisorsViewModel(SuperAdminSupervisorsRepoImpl()) }.getOrNull()
-    }
-) {
+fun SuperAdminSupervisorsScreen() {
     val context = LocalContext.current
+    val viewModel: UiOnlySuperAdminSupervisorsController? = remember { UiOnlySuperAdminSupervisorsController() }
     val lifecycleOwner = LocalLifecycleOwner.current
     var supervisorsModel by remember { mutableStateOf(SuperAdminSupervisorsModel()) }
     var searchQuery by remember { mutableStateOf("") }
@@ -160,7 +153,7 @@ fun SuperAdminSupervisorsScreen(
                             }
                             Button(
                                 onClick = {
-                                    context.startActivity(Intent(context, SuperAdminInviteActivity::class.java))
+                                    uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "SuperAdminInviteActivity"))
                                 },
                                 shape = CircleShape,
                                 colors = ButtonDefaults.buttonColors(
@@ -386,6 +379,45 @@ fun SuperAdminSupervisorsScreen(
 @Composable
 fun SuperAdminSupervisorsPreview() {
     ResQTheme {
-        SuperAdminSupervisorsScreen(viewModel = null)
+        SuperAdminSupervisorsScreen()
     }
+}
+
+
+private data class SuperAdminSupervisorItem(
+    val id: String,
+    val initials: String,
+    val fullName: String,
+    val supervisorCode: String,
+    val email: String,
+    val station: String,
+    val jurisdiction: String,
+    val phone: String,
+    val isActive: Boolean
+)
+
+private data class SuperAdminSupervisorsModel(
+    val supervisors: List<SuperAdminSupervisorItem> = listOf(
+        SuperAdminSupervisorItem("SUP-1", "BA", "Bibek Adhikari", "SUP-1042", "bibek.adhikari@resq.gov.np", "Kathmandu Metropolitan HQ", "Kathmandu Valley", "+977-98511-44210", true),
+        SuperAdminSupervisorItem("SUP-2", "SG", "Sunita Gurung", "SUP-1038", "sunita.gurung@resq.gov.np", "Pokhara Metro Circle", "Kaski District", "+977-98560-22114", true),
+        SuperAdminSupervisorItem("SUP-3", "PT", "Prakash Tamang", "SUP-1029", "prakash.tamang@resq.gov.np", "Lalitpur DPO", "Lalitpur Zone", "+977-98412-88771", false)
+    ),
+    val activeCount: Int = 2,
+    val inactiveCount: Int = 1
+)
+
+private class UiOnlySuperAdminSupervisorsController {
+    private var model = SuperAdminSupervisorsModel()
+    fun getSupervisors(callback: (Boolean, SuperAdminSupervisorsModel, String) -> Unit) = callback(true, model, "Loaded")
+    fun toggleSupervisorStatus(id: String, callback: (Boolean, String) -> Unit) {
+        val list = model.supervisors.map { if (it.id == id) it.copy(isActive = !it.isActive) else it }
+        model = model.copy(supervisors = list, activeCount = list.count { it.isActive }, inactiveCount = list.count { !it.isActive })
+        callback(true, "Supervisor status updated (UI Preview)")
+    }
+}
+
+
+private fun uiOnlyNavigate(context: android.content.Context, intent: Intent) {
+    val target = intent.getStringExtra("UI_TARGET") ?: "Next Screen"
+    android.widget.Toast.makeText(context, "UI Preview -> $target", android.widget.Toast.LENGTH_SHORT).show()
 }

@@ -1,4 +1,13 @@
 package com.example.resq.view
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SupportAgent
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.SupportAgent
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -64,11 +73,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.resq.R
-import com.example.resq.model.MapMarkerItem
-import com.example.resq.model.MapStateModel
-import com.example.resq.repository.MapRepositoryImpl
 import com.example.resq.ui.theme.ResQTheme
-import com.example.resq.viewmodel.MapViewModel
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
@@ -138,15 +143,15 @@ class MapActivity : ComponentActivity() {
                 ) {
                     MapScreen(
                         onNavigateToHome = {
-                            val intent = Intent(this, DashboardActivity::class.java).apply {
+                            val intent = Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "DashboardActivity").apply {
                                 flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                             }
-                            startActivity(intent)
+                            uiOnlyNavigate(this, intent)
                             finish()
                         },
                         onNavigateToSettings = {
-                            val intent = Intent(this, SettingsActivity::class.java)
-                            startActivity(intent)
+                            val intent = Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "SettingsActivity")
+                            uiOnlyNavigate(this, intent)
                             finish()
                         }
                     )
@@ -158,13 +163,11 @@ class MapActivity : ComponentActivity() {
 
 @Composable
 fun MapScreen(
-    viewModel: MapViewModel? = if (LocalInspectionMode.current) null else remember {
-        runCatching { MapViewModel(MapRepositoryImpl()) }.getOrNull()
-    },
     onNavigateToHome: (() -> Unit)? = null,
     onNavigateToSettings: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val viewModel: UiOnlyMapController? = remember { UiOnlyMapController() }
     val isPreview = LocalInspectionMode.current
     val density = LocalDensity.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -379,7 +382,7 @@ fun MapScreen(
                             val dialIntent = Intent(Intent.ACTION_DIAL).apply {
                                 data = Uri.parse("tel:100")
                             }
-                            context.startActivity(dialIntent)
+                            uiOnlyNavigate(context, dialIntent)
                         },
                         shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(
@@ -464,25 +467,25 @@ fun MapScreen(
                     when (tabIndex) {
                         0 -> {
                             onNavigateToHome?.invoke() ?: run {
-                                val intent = Intent(context, DashboardActivity::class.java).apply {
+                                val intent = Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "DashboardActivity").apply {
                                     flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                                 }
-                                context.startActivity(intent)
+                                uiOnlyNavigate(context, intent)
                                 (context as? ComponentActivity)?.finish()
                             }
                         }
                         1 -> {
-                            context.startActivity(Intent(context, MyReportsActivity::class.java))
+                            uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "MyReportsActivity"))
                             (context as? ComponentActivity)?.finish()
                         }
                         3 -> {
-                            context.startActivity(Intent(context, SupportActivity::class.java))
+                            uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "SupportActivity"))
                             (context as? ComponentActivity)?.finish()
                         }
                         4 -> {
                             onNavigateToSettings?.invoke() ?: run {
-                                val intent = Intent(context, SettingsActivity::class.java)
-                                context.startActivity(intent)
+                                val intent = Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "SettingsActivity")
+                                uiOnlyNavigate(context, intent)
                                 (context as? ComponentActivity)?.finish()
                             }
                         }
@@ -884,7 +887,7 @@ fun MapScreen(
                     latLng = tappedPoint,
                     distanceKm = distanceFromUserKm,
                     onRequestAmbulance = {
-                        val intent = Intent(context, RequestAmbulanceActivity::class.java).apply {
+                        val intent = Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "RequestAmbulanceActivity").apply {
                             putExtra(
                                 "PICKUP_ADDRESS",
                                 String.format(
@@ -895,7 +898,7 @@ fun MapScreen(
                                 )
                             )
                         }
-                        context.startActivity(intent)
+                        uiOnlyNavigate(context, intent)
                     },
                     onDismiss = {
                         selectedMapPoint = null
@@ -914,17 +917,17 @@ fun MapScreen(
                     onActionClick = {
                         when {
                             selectedMarker.category.equals("Ambulance", ignoreCase = true) -> {
-                                val intent = Intent(context, RequestAmbulanceActivity::class.java).apply {
+                                val intent = Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "RequestAmbulanceActivity").apply {
                                     putExtra("AMBULANCE_UNIT", selectedMarker.name)
                                     putExtra("PICKUP_ADDRESS", selectedMarker.address)
                                 }
-                                context.startActivity(intent)
+                                uiOnlyNavigate(context, intent)
                             }
                             selectedMarker.category.equals("Alert", ignoreCase = true) -> {
                                 val dialIntent = Intent(Intent.ACTION_DIAL).apply {
                                     data = Uri.parse("tel:${selectedMarker.phone}")
                                 }
-                                context.startActivity(dialIntent)
+                                uiOnlyNavigate(context, dialIntent)
                             }
                             else -> {
                                 val geoUri = Uri.parse(
@@ -934,12 +937,12 @@ fun MapScreen(
                                 )
                                 val mapIntent = Intent(Intent.ACTION_VIEW, geoUri)
                                 try {
-                                    context.startActivity(mapIntent)
+                                    uiOnlyNavigate(context, mapIntent)
                                 } catch (_: Exception) {
                                     val dialIntent = Intent(Intent.ACTION_DIAL).apply {
                                         data = Uri.parse("tel:${selectedMarker.phone}")
                                     }
-                                    context.startActivity(dialIntent)
+                                    uiOnlyNavigate(context, dialIntent)
                                 }
                             }
                         }
@@ -1561,7 +1564,7 @@ private fun hasAnyLocationPermission(context: Context): Boolean {
 private fun fetchCurrentGpsLocation(
     fusedLocationClient: FusedLocationProviderClient,
     onSuccess: (Double, Double) -> Unit,
-    onFallback: () -> Unit,
+    onFallback: () -> Unit
 ) {
     val tokenSource = CancellationTokenSource()
     fusedLocationClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, tokenSource.token)
@@ -1598,7 +1601,88 @@ private fun fetchCurrentGpsLocation(
 fun MapScreenPreview() {
     ResQTheme {
         MapScreen(
-            viewModel = null
-        )
+            )
     }
+}
+
+
+@Composable
+private fun DashboardBottomNavBar(
+    selectedTab: Int,
+    onTabSelected: (Int) -> Unit
+) {
+    NavigationBar(
+        containerColor = Color.White,
+        tonalElevation = 8.dp,
+        modifier = Modifier.height(64.dp)
+    ) {
+        val items = listOf(
+            Triple("Home", Icons.Outlined.Home, Icons.Filled.Home),
+            Triple("My Reports", Icons.Outlined.Description, Icons.Filled.Description),
+            Triple("Map", Icons.Outlined.LocationOn, Icons.Filled.LocationOn),
+            Triple("Support", Icons.Outlined.SupportAgent, Icons.Filled.SupportAgent),
+            Triple("Settings", Icons.Outlined.Settings, Icons.Filled.Settings)
+        )
+        items.forEachIndexed { index, (label, unselectedIcon, selectedIcon) ->
+            NavigationBarItem(
+                selected = selectedTab == index,
+                onClick = { onTabSelected(index) },
+                icon = {
+                    Icon(
+                        imageVector = if (selectedTab == index) selectedIcon else unselectedIcon,
+                        contentDescription = label,
+                        tint = if (selectedTab == index) Color(0xFFD31B39) else Color(0xFF64748B),
+                        modifier = Modifier.size(20.dp)
+                    )
+                },
+                label = {
+                    Text(
+                        text = label,
+                        fontSize = 10.sp,
+                        fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Medium,
+                        color = if (selectedTab == index) Color(0xFFD31B39) else Color(0xFF64748B)
+                    )
+                },
+                colors = NavigationBarItemDefaults.colors(indicatorColor = Color.Transparent)
+            )
+        }
+    }
+}
+
+private data class MapMarkerItem(
+    val id: String = "",
+    val name: String = "",
+    val category: String = "Police",
+    val address: String = "",
+    val distanceKm: Double = 0.0,
+    val phone: String = "100",
+    val latitude: Double = 27.7172,
+    val longitude: Double = 85.3240,
+    val isOpen247: Boolean = true,
+    val isAvailable: Boolean = true
+)
+
+private data class MapStateModel(
+    val userLocationName: String = "Durbar Marg, Kathmandu",
+    val userLatitude: Double = 27.7152,
+    val userLongitude: Double = 85.3123,
+    val markers: List<MapMarkerItem> = listOf(
+        MapMarkerItem("M1", "Metropolitan Police Circle", "Police", "Lainchaur, Kathmandu", 1.4, "100", 27.7179, 85.3145),
+        MapMarkerItem("M2", "Tourist Police Thamel", "Police", "Thamel Marg, Kathmandu", 0.9, "01-4247041", 27.7154, 85.3123),
+        MapMarkerItem("M3", "Bir Hospital ALS Unit", "Ambulance", "Kanti Path, Kathmandu", 1.8, "102", 27.7050, 85.3137)
+    ),
+    val selectedMarkerId: String? = "M2"
+)
+
+private class UiOnlyMapController {
+    fun getMapData(callback: (Boolean, MapStateModel, String) -> Unit) {
+        callback(true, MapStateModel(), "Preview markers loaded")
+    }
+    fun recalculateMarkerDistances(userLat: Double, userLng: Double, markers: List<MapMarkerItem>): List<MapMarkerItem> = markers
+}
+
+
+private fun uiOnlyNavigate(context: android.content.Context, intent: Intent) {
+    val target = intent.getStringExtra("UI_TARGET") ?: "Next Screen"
+    android.widget.Toast.makeText(context, "UI Preview -> $target", android.widget.Toast.LENGTH_SHORT).show()
 }

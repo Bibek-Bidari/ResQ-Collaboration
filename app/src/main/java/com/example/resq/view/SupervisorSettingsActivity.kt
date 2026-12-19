@@ -1,4 +1,5 @@
 package com.example.resq.view
+import android.content.Intent
 
 import android.os.Bundle
 import android.widget.Toast
@@ -28,9 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.resq.repository.SupervisorSettingsRepoImpl
 import com.example.resq.ui.theme.ResQTheme
-import com.example.resq.viewmodel.SupervisorSettingsViewModel
 
 class SupervisorSettingsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -50,12 +49,9 @@ class SupervisorSettingsActivity : ComponentActivity() {
 }
 
 @Composable
-fun SupervisorSettingsScreen(
-    viewModel: SupervisorSettingsViewModel? = if (LocalInspectionMode.current) null else remember {
-        runCatching { SupervisorSettingsViewModel(SupervisorSettingsRepoImpl()) }.getOrNull()
-    }
-) {
+fun SupervisorSettingsScreen() {
     val context = LocalContext.current
+    val viewModel: UiOnlySupervisorSettingsController? = remember { UiOnlySupervisorSettingsController() }
     var name by remember { mutableStateOf("Bibek Adhikari") }
     var phone by remember { mutableStateOf("+977-98511-44210") }
     var notificationsEnabled by remember { mutableStateOf(true) }
@@ -306,6 +302,31 @@ fun SupervisorSettingsScreen(
 @Composable
 fun SupervisorSettingsPreview() {
     ResQTheme {
-        SupervisorSettingsScreen(viewModel = null)
+        SupervisorSettingsScreen()
     }
+}
+
+
+private data class SupervisorSettingsModel(
+    val fullName: String = "Bibek Adhikari",
+    val supervisorId: String = "SUP-NP-014",
+    val email: String = "bibek.adhikari@resq.gov.np",
+    val phone: String = "+977-98511-44210",
+    val station: String = "Kathmandu Metropolitan HQ",
+    val jurisdiction: String = "Kathmandu Valley",
+    val isVerified: Boolean = true,
+    val notificationsEnabled: Boolean = true
+)
+
+private class UiOnlySupervisorSettingsController {
+    fun getSettings(callback: (Boolean, SupervisorSettingsModel, String) -> Unit) = callback(true, SupervisorSettingsModel(), "Loaded")
+    fun updateProfile(name: String, phone: String, callback: (Boolean, String) -> Unit) = callback(true, "Profile updated (UI Preview)")
+    fun updatePassword(curPw: String, newPw: String, callback: (Boolean, String) -> Unit) = callback(true, "Password updated (UI Preview)")
+    fun signOut(callback: (Boolean, String) -> Unit) = callback(true, "Signed out (UI Preview)")
+}
+
+
+private fun uiOnlyNavigate(context: android.content.Context, intent: Intent) {
+    val target = intent.getStringExtra("UI_TARGET") ?: "Next Screen"
+    android.widget.Toast.makeText(context, "UI Preview -> $target", android.widget.Toast.LENGTH_SHORT).show()
 }

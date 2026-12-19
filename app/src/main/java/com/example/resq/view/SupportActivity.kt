@@ -1,4 +1,13 @@
 package com.example.resq.view
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SupportAgent
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.Settings
 
 import android.content.Intent
 import android.net.Uri
@@ -27,9 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.resq.repository.SupportRepoImpl
 import com.example.resq.ui.theme.ResQTheme
-import com.example.resq.viewmodel.SupportViewModel
 
 class SupportActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -49,12 +56,9 @@ class SupportActivity : ComponentActivity() {
 }
 
 @Composable
-fun SupportScreen(
-    viewModel: SupportViewModel? = if (LocalInspectionMode.current) null else remember {
-        runCatching { SupportViewModel(SupportRepoImpl()) }.getOrNull()
-    }
-) {
+fun SupportScreen() {
     val context = LocalContext.current
+    val viewModel: UiOnlySupportController? = remember { UiOnlySupportController() }
     var helpdeskMessage by remember { mutableStateOf("") }
 
     Scaffold(
@@ -106,7 +110,7 @@ fun SupportScreen(
                     label = "Nepal Police",
                     numberColor = ResqRedAccent,
                     borderColor = Color(0xFFFECDD3),
-                    onClick = { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:100"))) },
+                    onClick = { uiOnlyNavigate(context, Intent(Intent.ACTION_DIAL, Uri.parse("tel:100"))) },
                     modifier = Modifier.weight(1f)
                 )
                 EmergencyNumberCard(
@@ -114,7 +118,7 @@ fun SupportScreen(
                     label = "Ambulance",
                     numberColor = ResqRedAccent,
                     borderColor = ResqBorderColor,
-                    onClick = { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:102"))) },
+                    onClick = { uiOnlyNavigate(context, Intent(Intent.ACTION_DIAL, Uri.parse("tel:102"))) },
                     modifier = Modifier.weight(1f)
                 )
                 EmergencyNumberCard(
@@ -122,7 +126,7 @@ fun SupportScreen(
                     label = "Fire Brigade",
                     numberColor = ResqDarkNavy,
                     borderColor = ResqBorderColor,
-                    onClick = { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:101"))) },
+                    onClick = { uiOnlyNavigate(context, Intent(Intent.ACTION_DIAL, Uri.parse("tel:101"))) },
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -299,6 +303,63 @@ private fun EmergencyNumberCard(
 @Composable
 fun SupportScreenPreview() {
     ResQTheme {
-        SupportScreen(viewModel = null)
+        SupportScreen()
     }
+}
+
+
+@Composable
+private fun DashboardBottomNavBar(
+    selectedTab: Int,
+    onTabSelected: (Int) -> Unit
+) {
+    NavigationBar(
+        containerColor = Color.White,
+        tonalElevation = 8.dp,
+        modifier = Modifier.height(64.dp)
+    ) {
+        val items = listOf(
+            Triple("Home", Icons.Outlined.Home, Icons.Filled.Home),
+            Triple("My Reports", Icons.Outlined.Description, Icons.Filled.Description),
+            Triple("Map", Icons.Outlined.LocationOn, Icons.Filled.LocationOn),
+            Triple("Support", Icons.Outlined.SupportAgent, Icons.Filled.SupportAgent),
+            Triple("Settings", Icons.Outlined.Settings, Icons.Filled.Settings)
+        )
+        items.forEachIndexed { index, (label, unselectedIcon, selectedIcon) ->
+            NavigationBarItem(
+                selected = selectedTab == index,
+                onClick = { onTabSelected(index) },
+                icon = {
+                    Icon(
+                        imageVector = if (selectedTab == index) selectedIcon else unselectedIcon,
+                        contentDescription = label,
+                        tint = if (selectedTab == index) Color(0xFFD31B39) else Color(0xFF64748B),
+                        modifier = Modifier.size(20.dp)
+                    )
+                },
+                label = {
+                    Text(
+                        text = label,
+                        fontSize = 10.sp,
+                        fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Medium,
+                        color = if (selectedTab == index) Color(0xFFD31B39) else Color(0xFF64748B)
+                    )
+                },
+                colors = NavigationBarItemDefaults.colors(indicatorColor = Color.Transparent)
+            )
+        }
+    }
+}
+
+private class UiOnlySupportController {
+    fun sendHelpdeskMessage(message: String, callback: (Boolean, String) -> Unit) {
+        if (message.isBlank()) callback(false, "Please enter a message first")
+        else callback(true, "Message received by ResQ Helpdesk (UI Preview)")
+    }
+}
+
+
+private fun uiOnlyNavigate(context: android.content.Context, intent: Intent) {
+    val target = intent.getStringExtra("UI_TARGET") ?: "Next Screen"
+    android.widget.Toast.makeText(context, "UI Preview -> $target", android.widget.Toast.LENGTH_SHORT).show()
 }

@@ -26,10 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.resq.model.NotificationsModel
-import com.example.resq.repository.NotificationsRepoImpl
 import com.example.resq.ui.theme.ResQTheme
-import com.example.resq.viewmodel.NotificationsViewModel
 
 class NotificationsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -50,12 +47,10 @@ class NotificationsActivity : ComponentActivity() {
 
 @Composable
 fun NotificationsScreen(
-    viewModel: NotificationsViewModel? = if (LocalInspectionMode.current) null else remember {
-        runCatching { NotificationsViewModel(NotificationsRepoImpl()) }.getOrNull()
-    },
     onBackClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val viewModel: UiOnlyNotificationsController? = remember { UiOnlyNotificationsController() }
     var notificationsModel by remember { mutableStateOf(NotificationsModel()) }
     var selectedTab by remember { mutableStateOf("All") }
 
@@ -172,8 +167,8 @@ fun NotificationsScreen(
                                     }
                                 }
                                 if (notif.title.contains("#RQ-")) {
-                                    context.startActivity(
-                                        Intent(context, TrackReportActivity::class.java).apply {
+                                    uiOnlyNavigate(context, 
+                                        Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "TrackReportActivity").apply {
                                             putExtra("REPORT_ID", "#RQ-4821")
                                         }
                                     )
@@ -233,6 +228,50 @@ fun NotificationsScreen(
 @Composable
 fun NotificationsScreenPreview() {
     ResQTheme {
-        NotificationsScreen(viewModel = null)
+        NotificationsScreen()
     }
+}
+
+
+private data class ResqNotificationItem(
+    val id: String,
+    val category: String,
+    val title: String,
+    val body: String,
+    val timeAgo: String,
+    val isUnread: Boolean,
+    val isEmergency: Boolean = false
+)
+
+private data class NotificationsModel(
+    val notifications: List<ResqNotificationItem> = listOf(
+        ResqNotificationItem("N-1", "EMERGENCY DISPATCH", "Officer En Route — #RQ-4821", "SI Bikram Thapa accepted your Road Accident report.", "2m ago", true, true),
+        ResqNotificationItem("N-2", "STATUS UPDATE", "Report Confirmed — #RQ-4821", "GPS coordinates logged and smart dispatch notified.", "14m ago", true, true),
+        ResqNotificationItem("N-3", "SAFETY NOTICE", "Kathmandu Traffic Advisory", "Heavy congestion along Kalanki Ring Road.", "2 days ago", false, false)
+    ),
+    val unreadCount: Int = 2,
+    val emergencyCount: Int = 2
+)
+
+private class UiOnlyNotificationsController {
+    private var current = NotificationsModel()
+    fun getNotifications(callback: (Boolean, NotificationsModel, String) -> Unit) {
+        callback(true, current, "Preview loaded")
+    }
+    fun markAsRead(id: String, callback: (Boolean, String) -> Unit) {
+        val updated = current.notifications.map { if (it.id == id) it.copy(isUnread = false) else it }
+        current = current.copy(notifications = updated, unreadCount = updated.count { it.isUnread })
+        callback(true, "Marked as read")
+    }
+    fun markAllAsRead(callback: (Boolean, String) -> Unit) {
+        val updated = current.notifications.map { it.copy(isUnread = false) }
+        current = current.copy(notifications = updated, unreadCount = 0)
+        callback(true, "All notifications marked as read")
+    }
+}
+
+
+private fun uiOnlyNavigate(context: android.content.Context, intent: Intent) {
+    val target = intent.getStringExtra("UI_TARGET") ?: "Next Screen"
+    android.widget.Toast.makeText(context, "UI Preview -> $target", android.widget.Toast.LENGTH_SHORT).show()
 }

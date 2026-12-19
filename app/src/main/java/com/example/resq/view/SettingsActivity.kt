@@ -1,4 +1,5 @@
 package com.example.resq.view
+import androidx.compose.material.icons.filled.Description
 
 import android.content.Intent
 import android.os.Bundle
@@ -50,10 +51,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.resq.model.SettingsModel
-import com.example.resq.repository.SettingsRepoImpl
 import com.example.resq.ui.theme.ResQTheme
-import com.example.resq.viewmodel.SettingsViewModel
 
 class SettingsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -67,8 +65,8 @@ class SettingsActivity : ComponentActivity() {
                 ) {
                     SettingsScreen(
                         onNavigateToHome = {
-                            val intent = Intent(this, DashboardActivity::class.java)
-                            startActivity(intent)
+                            val intent = Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "DashboardActivity")
+                            uiOnlyNavigate(this, intent)
                             finish()
                         }
                     )
@@ -80,12 +78,10 @@ class SettingsActivity : ComponentActivity() {
 
 @Composable
 fun SettingsScreen(
-    viewModel: SettingsViewModel? = if (LocalInspectionMode.current) null else remember {
-        runCatching { SettingsViewModel(SettingsRepoImpl()) }.getOrNull()
-    },
     onNavigateToHome: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val viewModel: UiOnlySettingsController? = remember { UiOnlySettingsController() }
 
     var settingsData by remember { mutableStateOf(SettingsModel()) }
     var liveGpsSharing by remember { mutableStateOf(true) }
@@ -172,22 +168,22 @@ fun SettingsScreen(
                             if (onNavigateToHome != {}) {
                                 onNavigateToHome()
                             } else {
-                                val intent = Intent(context, DashboardActivity::class.java)
-                                context.startActivity(intent)
+                                val intent = Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "DashboardActivity")
+                                uiOnlyNavigate(context, intent)
                                 (context as? ComponentActivity)?.finish()
                             }
                         }
                         1 -> {
-                            context.startActivity(Intent(context, MyReportsActivity::class.java))
+                            uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "MyReportsActivity"))
                             (context as? ComponentActivity)?.finish()
                         }
                         2 -> {
-                            val intent = Intent(context, MapActivity::class.java)
-                            context.startActivity(intent)
+                            val intent = Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "MapActivity")
+                            uiOnlyNavigate(context, intent)
                             (context as? ComponentActivity)?.finish()
                         }
                         3 -> {
-                            context.startActivity(Intent(context, SupportActivity::class.java))
+                            uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "SupportActivity"))
                             (context as? ComponentActivity)?.finish()
                         }
                     }
@@ -607,8 +603,8 @@ fun SettingsScreen(
                         viewModel?.signOut { success, message ->
                             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                             if (success) {
-                                val intent = Intent(context, ResqLoginActivity::class.java)
-                                context.startActivity(intent)
+                                val intent = Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "ResqLoginActivity")
+                                uiOnlyNavigate(context, intent)
                                 (context as? ComponentActivity)?.finish()
                             }
                         }
@@ -653,7 +649,78 @@ fun SettingsScreen(
 fun SettingsScreenPreview() {
     ResQTheme {
         SettingsScreen(
-            viewModel = null
-        )
+            )
     }
+}
+
+
+@Composable
+private fun DashboardBottomNavBar(
+    selectedTab: Int,
+    onTabSelected: (Int) -> Unit
+) {
+    NavigationBar(
+        containerColor = Color.White,
+        tonalElevation = 8.dp,
+        modifier = Modifier.height(64.dp)
+    ) {
+        val items = listOf(
+            Triple("Home", Icons.Outlined.Home, Icons.Filled.Home),
+            Triple("My Reports", Icons.Outlined.Description, Icons.Filled.Description),
+            Triple("Map", Icons.Outlined.LocationOn, Icons.Filled.LocationOn),
+            Triple("Support", Icons.Outlined.SupportAgent, Icons.Filled.SupportAgent),
+            Triple("Settings", Icons.Outlined.Settings, Icons.Filled.Settings)
+        )
+        items.forEachIndexed { index, (label, unselectedIcon, selectedIcon) ->
+            NavigationBarItem(
+                selected = selectedTab == index,
+                onClick = { onTabSelected(index) },
+                icon = {
+                    Icon(
+                        imageVector = if (selectedTab == index) selectedIcon else unselectedIcon,
+                        contentDescription = label,
+                        tint = if (selectedTab == index) Color(0xFFD31B39) else Color(0xFF64748B),
+                        modifier = Modifier.size(20.dp)
+                    )
+                },
+                label = {
+                    Text(
+                        text = label,
+                        fontSize = 10.sp,
+                        fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Medium,
+                        color = if (selectedTab == index) Color(0xFFD31B39) else Color(0xFF64748B)
+                    )
+                },
+                colors = NavigationBarItemDefaults.colors(indicatorColor = Color.Transparent)
+            )
+        }
+    }
+}
+
+private data class SettingsModel(
+    val userName: String = "Aarav Shrestha",
+    val phoneAndLocation: String = "+977-9841234567 · Kathmandu",
+    val isVerified: Boolean = true,
+    val isLiveGpsSharingEnabled: Boolean = true,
+    val isEmergencyTrafficAlertsEnabled: Boolean = true,
+    val emergencyContactCount: Int = 2,
+    val selectedLanguage: String = "English"
+)
+
+private class UiOnlySettingsController {
+    fun getUserSettings(callback: (Boolean, SettingsModel, String) -> Unit) {
+        callback(true, SettingsModel(), "Preview loaded")
+    }
+    fun updatePassword(cur: String, newPw: String, callback: (Boolean, String) -> Unit) {
+        callback(true, "Password updated (UI Preview)")
+    }
+    fun signOut(callback: (Boolean, String) -> Unit) {
+        callback(true, "Signed out (UI Preview)")
+    }
+}
+
+
+private fun uiOnlyNavigate(context: android.content.Context, intent: Intent) {
+    val target = intent.getStringExtra("UI_TARGET") ?: "Next Screen"
+    android.widget.Toast.makeText(context, "UI Preview -> $target", android.widget.Toast.LENGTH_SHORT).show()
 }

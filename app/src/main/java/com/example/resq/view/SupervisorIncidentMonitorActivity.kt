@@ -29,10 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.resq.model.SupervisorIncidentMonitorModel
-import com.example.resq.repository.SupervisorIncidentMonitorRepoImpl
 import com.example.resq.ui.theme.ResQTheme
-import com.example.resq.viewmodel.SupervisorIncidentMonitorViewModel
 
 class SupervisorIncidentMonitorActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -52,12 +49,9 @@ class SupervisorIncidentMonitorActivity : ComponentActivity() {
 }
 
 @Composable
-fun SupervisorIncidentMonitorScreen(
-    viewModel: SupervisorIncidentMonitorViewModel? = if (LocalInspectionMode.current) null else remember {
-        runCatching { SupervisorIncidentMonitorViewModel(SupervisorIncidentMonitorRepoImpl()) }.getOrNull()
-    }
-) {
+fun SupervisorIncidentMonitorScreen() {
     val context = LocalContext.current
+    val viewModel: UiOnlySupervisorIncidentMonitorController? = remember { UiOnlySupervisorIncidentMonitorController() }
     var monitorModel by remember { mutableStateOf(SupervisorIncidentMonitorModel()) }
     var searchQuery by remember { mutableStateOf("") }
     var selectedTab by remember { mutableStateOf("All") }
@@ -353,7 +347,7 @@ fun SupervisorIncidentMonitorScreen(
                                 ) {
                                     Button(
                                         onClick = {
-                                            context.startActivity(Intent(context, MapActivity::class.java))
+                                            uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "MapActivity"))
                                         },
                                         shape = RoundedCornerShape(12.dp),
                                         colors = ButtonDefaults.buttonColors(containerColor = ResqDarkNavy),
@@ -364,7 +358,7 @@ fun SupervisorIncidentMonitorScreen(
                                     }
                                     OutlinedButton(
                                         onClick = {
-                                            context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:100")))
+                                            uiOnlyNavigate(context, Intent(Intent.ACTION_DIAL, Uri.parse("tel:100")))
                                         },
                                         shape = RoundedCornerShape(12.dp),
                                         border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
@@ -401,6 +395,44 @@ fun SupervisorIncidentMonitorScreen(
 @Composable
 fun SupervisorIncidentMonitorPreview() {
     ResQTheme {
-        SupervisorIncidentMonitorScreen(viewModel = null)
+        SupervisorIncidentMonitorScreen()
     }
+}
+
+
+private data class SupervisorIncidentItem(
+    val incidentId: String,
+    val category: String,
+    val location: String,
+    val priority: String,
+    val status: String,
+    val timeAgo: String,
+    val assignedOfficer: String,
+    val officerBadge: String,
+    val officerLocation: String,
+    val reporterSummary: String,
+    val description: String,
+    val etaText: String,
+    val isActive: Boolean,
+    val timelineEvents: List<Pair<String, String>>
+)
+
+private data class SupervisorIncidentMonitorModel(
+    val incidents: List<SupervisorIncidentItem> = listOf(
+        SupervisorIncidentItem("INC-4821", "Two-wheeler collision", "Thamel Chowk", "HIGH", "EN ROUTE", "2m ago", "Insp. Ramesh Thapa", "NP-2041", "Lazimpat Rd (0.8 km)", "Reported by Suman Karki", "Two-wheeler collision at Thamel Chowk.", "ETA: 3 MINS", true, listOf("22:08" to "SOS Reported", "22:09" to "Officer En Route")),
+        SupervisorIncidentItem("INC-4812", "Traffic Issue", "Suryabinayak", "MEDIUM", "RESOLVED", "28m ago", "Sgt. Sita Gurung", "NP-1984", "Suryabinayak Hwy", "Reported by Hari Bahadur", "Disabled truck cleared.", "CLOSED", false, listOf("21:35" to "Logged", "21:55" to "Resolved"))
+    ),
+    val activeCount: Int = 1,
+    val resolvedCount: Int = 1
+)
+
+private class UiOnlySupervisorIncidentMonitorController {
+    fun getIncidents(callback: (Boolean, SupervisorIncidentMonitorModel, String) -> Unit) = callback(true, SupervisorIncidentMonitorModel(), "Loaded")
+    fun escalateIncident(id: String, callback: (Boolean, String) -> Unit) = callback(true, "Incident $id escalated (UI Preview)")
+}
+
+
+private fun uiOnlyNavigate(context: android.content.Context, intent: Intent) {
+    val target = intent.getStringExtra("UI_TARGET") ?: "Next Screen"
+    android.widget.Toast.makeText(context, "UI Preview -> $target", android.widget.Toast.LENGTH_SHORT).show()
 }

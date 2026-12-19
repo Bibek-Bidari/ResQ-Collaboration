@@ -1,4 +1,6 @@
 package com.example.resq.view
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ErrorOutline
 
 import android.content.Intent
 import android.net.Uri
@@ -55,11 +57,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.resq.R
-import com.example.resq.model.PoliceRegistrationModel
-import com.example.resq.repository.PoliceRegistrationRepoImpl
-import com.example.resq.repository.isValidEmailFormat
 import com.example.resq.ui.theme.ResQTheme
-import com.example.resq.viewmodel.PoliceRegistrationViewModel
 import kotlinx.coroutines.delay
 
 class PoliceRegistrationActivity : ComponentActivity() {
@@ -87,13 +85,11 @@ class PoliceRegistrationActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PoliceRegistrationScreen(
-    viewModel: PoliceRegistrationViewModel? = if (LocalInspectionMode.current) null else remember {
-        runCatching { PoliceRegistrationViewModel(PoliceRegistrationRepoImpl()) }.getOrNull()
-    },
     onBackClick: (() -> Unit)? = null,
     onLoginClick: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val viewModel: UiOnlyPoliceRegController? = remember { UiOnlyPoliceRegController() }
 
     var fullName by remember { mutableStateOf("") }
     var badgeId by remember { mutableStateOf("") }
@@ -932,7 +928,66 @@ fun PoliceRegistrationScreen(
 fun PoliceRegistrationScreenPreview() {
     ResQTheme {
         PoliceRegistrationScreen(
-            viewModel = null
-        )
+            )
     }
+}
+
+
+private fun isValidEmailFormat(email: String): Boolean =
+    Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$").matches(email.trim())
+
+private fun navigateToLoginScreen(context: android.content.Context) {
+    Toast.makeText(context, "UI Preview: Returning to Login Screen", Toast.LENGTH_SHORT).show()
+    (context as? ComponentActivity)?.finish()
+}
+
+@Composable
+private fun AuthFeedbackBanner(
+    message: String,
+    isError: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val containerColor = if (isError) Color(0xFFFFF1F2) else Color(0xFFF0FDF4)
+    val borderColor = if (isError) Color(0xFFFECDD3) else Color(0xFFBBF7D0)
+    val contentColor = if (isError) Color(0xFFB91C1C) else Color(0xFF15803D)
+    val icon = if (isError) Icons.Outlined.ErrorOutline else Icons.Outlined.CheckCircle
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(containerColor)
+            .border(1.dp, borderColor, RoundedCornerShape(12.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(18.dp))
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(text = message, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = contentColor, lineHeight = 16.sp)
+    }
+}
+
+private data class PoliceRegistrationModel(
+    var id: String = "",
+    val fullName: String = "",
+    val badgeId: String = "",
+    val rank: String = "Sub-Inspector (SI)",
+    val policeStation: String = "Kathmandu Metropolitan HQ",
+    val phoneNumber: String = "",
+    val email: String = "",
+    val password: String = "",
+    val policeIdPhotoUri: String = "",
+    val agreedToTerms: Boolean = true,
+    val isVerified: Boolean = false
+)
+
+private class UiOnlyPoliceRegController {
+    fun registerPoliceOfficer(model: PoliceRegistrationModel, callback: (Boolean, String) -> Unit) {
+        callback(true, "Registration Successful! Pending verification (UI Preview)")
+    }
+}
+
+
+private fun uiOnlyNavigate(context: android.content.Context, intent: Intent) {
+    val target = intent.getStringExtra("UI_TARGET") ?: "Next Screen"
+    android.widget.Toast.makeText(context, "UI Preview -> $target", android.widget.Toast.LENGTH_SHORT).show()
 }

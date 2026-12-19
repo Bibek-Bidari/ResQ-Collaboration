@@ -37,8 +37,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.resq.R
-import com.example.resq.model.ResqUiStateStore
-import com.google.firebase.auth.FirebaseAuth
 
 val ResqDarkNavy = Color(0xFF0F172A)
 val ResqSecondaryNavy = Color(0xFF1E293B)
@@ -127,7 +125,7 @@ fun ResqDarkNavyTopBar(
                         .clip(CircleShape)
                         .background(ResqRedAccent)
                         .clickable {
-                            context.startActivity(
+                            uiOnlyNavigate(context, 
                                 Intent(Intent.ACTION_DIAL, Uri.parse("tel:100"))
                             )
                         },
@@ -155,7 +153,7 @@ fun ResqHeroBannerHeader(
 ) {
     val context = LocalContext.current
     var menuExpanded by remember { mutableStateOf(false) }
-    val unreadCount = ResqUiStateStore.notifications.count { it.isUnread }
+    val unreadCount = 2
 
     Box(modifier = Modifier.fillMaxWidth()) {
         Image(
@@ -186,7 +184,7 @@ fun ResqHeroBannerHeader(
                                 if (onNotificationsClick != null) {
                                     onNotificationsClick()
                                 } else {
-                                    context.startActivity(Intent(context, NotificationsActivity::class.java))
+                                    uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "NotificationsActivity"))
                                 }
                             },
                             modifier = Modifier.size(34.dp)
@@ -295,30 +293,29 @@ fun ResqHeroBannerHeader(
 }
 
 fun performRoleLogout(context: android.content.Context) {
-    runCatching { FirebaseAuth.getInstance().signOut() }
-    val intent = Intent(context, ResqLoginActivity::class.java).apply {
+    val intent = Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "ResqLoginActivity").apply {
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
     }
-    context.startActivity(intent)
+    uiOnlyNavigate(context, intent)
     (context as? ComponentActivity)?.finish()
 }
 
 fun navigateCitizenTab(context: android.content.Context, currentTab: Int, targetTab: Int) {
     if (currentTab == targetTab) return
     val targetActivity = when (targetTab) {
-        0 -> DashboardActivity::class.java
-        1 -> MyReportsActivity::class.java
-        2 -> MapActivity::class.java
-        3 -> SupportActivity::class.java
-        4 -> SettingsActivity::class.java
+        0 -> "DashboardActivity"
+        1 -> "MyReportsActivity"
+        2 -> "MapActivity"
+        3 -> "SupportActivity"
+        4 -> "SettingsActivity"
         else -> null
-    } ?: return
-    val intent = Intent(context, targetActivity).apply {
+    } ?: ""
+    val intent = Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", targetActivity).apply {
         if (targetTab == 0) {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
     }
-    context.startActivity(intent)
+    uiOnlyNavigate(context, intent)
     if (currentTab != 0) {
         (context as? Activity)?.finish()
     }
@@ -327,7 +324,7 @@ fun navigateCitizenTab(context: android.content.Context, currentTab: Int, target
 @Composable
 fun SupervisorBottomNavBar(selectedTab: Int) {
     val context = LocalContext.current
-    val activeIncidentCount = ResqUiStateStore.supervisorIncidents.count { it.isActive } + 10
+    val activeIncidentCount = 12
     ResqRoleBottomNavBar(
         selectedTab = selectedTab,
         includeFooterStrip = false,
@@ -340,15 +337,15 @@ fun SupervisorBottomNavBar(selectedTab: Int) {
         onTabClick = { idx ->
             if (idx == selectedTab) return@ResqRoleBottomNavBar
             val cls = when (idx) {
-                0 -> SupervisorDashboardActivity::class.java
-                1 -> SupervisorIncidentMonitorActivity::class.java
-                2 -> SupervisorOfficerVerificationActivity::class.java
-                else -> SupervisorSettingsActivity::class.java
+                0 -> "SupervisorDashboardActivity"
+                1 -> "SupervisorIncidentMonitorActivity"
+                2 -> "SupervisorOfficerVerificationActivity"
+                else -> "SupervisorSettingsActivity"
             }
-            val intent = Intent(context, cls).apply {
+            val intent = Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", cls).apply {
                 if (idx == 0) flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             }
-            context.startActivity(intent)
+            uiOnlyNavigate(context, intent)
             if (selectedTab != 0) (context as? Activity)?.finish()
         }
     )
@@ -370,16 +367,16 @@ fun SuperAdminBottomNavBar(selectedTab: Int) {
         onTabClick = { idx ->
             if (idx == selectedTab) return@ResqRoleBottomNavBar
             val cls = when (idx) {
-                0 -> SuperAdminHomeActivity::class.java
-                1 -> SuperAdminSupervisorsActivity::class.java
-                2 -> SuperAdminInviteActivity::class.java
-                3 -> SuperAdminHistoryActivity::class.java
-                else -> SuperAdminSettingsActivity::class.java
+                0 -> "SuperAdminHomeActivity"
+                1 -> "SuperAdminSupervisorsActivity"
+                2 -> "SuperAdminInviteActivity"
+                3 -> "SuperAdminHistoryActivity"
+                else -> "SuperAdminSettingsActivity"
             }
-            val intent = Intent(context, cls).apply {
+            val intent = Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", cls).apply {
                 if (idx == 0) flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             }
-            context.startActivity(intent)
+            uiOnlyNavigate(context, intent)
             if (selectedTab != 0) (context as? Activity)?.finish()
         }
     )
@@ -388,7 +385,7 @@ fun SuperAdminBottomNavBar(selectedTab: Int) {
 @Composable
 fun PoliceBottomNavBar(selectedTab: Int) {
     val context = LocalContext.current
-    val pendingOrActiveCount = ResqUiStateStore.policeAssignments.count { it.status != "RESOLVED" }
+    val pendingOrActiveCount = 2
     ResqRoleBottomNavBar(
         selectedTab = selectedTab,
         includeFooterStrip = true,
@@ -401,15 +398,15 @@ fun PoliceBottomNavBar(selectedTab: Int) {
         onTabClick = { idx ->
             if (idx == selectedTab && idx != 2) return@ResqRoleBottomNavBar
             val cls = when (idx) {
-                0 -> PoliceDashboardActivity::class.java
-                1 -> PoliceAssignmentsActivity::class.java
-                2 -> MapActivity::class.java
-                else -> PoliceSettingsActivity::class.java
+                0 -> "PoliceDashboardActivity"
+                1 -> "PoliceAssignmentsActivity"
+                2 -> "MapActivity"
+                else -> "PoliceSettingsActivity"
             }
-            val intent = Intent(context, cls).apply {
+            val intent = Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", cls).apply {
                 if (idx == 0) flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             }
-            context.startActivity(intent)
+            uiOnlyNavigate(context, intent)
             if (selectedTab != 0 && idx != 2) (context as? Activity)?.finish()
         }
     )
@@ -791,4 +788,9 @@ fun ResqAboutDialog(onDismiss: () -> Unit) {
             }
         }
     )
+}
+
+private fun uiOnlyNavigate(context: android.content.Context, intent: Intent) {
+    val target = intent.getStringExtra("UI_TARGET") ?: "Next Screen"
+    android.widget.Toast.makeText(context, "UI Preview -> $target", android.widget.Toast.LENGTH_SHORT).show()
 }

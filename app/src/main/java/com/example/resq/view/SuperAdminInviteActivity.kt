@@ -37,9 +37,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.resq.repository.SuperAdminInviteRepoImpl
 import com.example.resq.ui.theme.ResQTheme
-import com.example.resq.viewmodel.SuperAdminInviteViewModel
 
 class SuperAdminInviteActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -59,12 +57,9 @@ class SuperAdminInviteActivity : ComponentActivity() {
 }
 
 @Composable
-fun SuperAdminInviteScreen(
-    viewModel: SuperAdminInviteViewModel? = if (LocalInspectionMode.current) null else remember {
-        runCatching { SuperAdminInviteViewModel(SuperAdminInviteRepoImpl()) }.getOrNull()
-    }
-) {
+fun SuperAdminInviteScreen() {
     val context = LocalContext.current
+    val viewModel: UiOnlySuperAdminInviteController? = remember { UiOnlySuperAdminInviteController() }
 
     val stations = listOf(
         "Lalitpur District Police Office",
@@ -405,7 +400,7 @@ fun SuperAdminInviteScreen(
                                                 type = "text/plain"
                                                 putExtra(Intent.EXTRA_TEXT, "ResQ Supervisor Invitation Code: $code\nLink: $inviteLink")
                                             }
-                                            context.startActivity(Intent.createChooser(shareIntent, "Share Invitation"))
+                                            uiOnlyNavigate(context, Intent.createChooser(shareIntent, "Share Invitation"))
                                         },
                                         shape = RoundedCornerShape(12.dp),
                                         border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
@@ -426,8 +421,8 @@ fun SuperAdminInviteScreen(
                                         color = ResqRedAccent,
                                         textDecoration = TextDecoration.Underline,
                                         modifier = Modifier.clickable {
-                                            context.startActivity(
-                                                Intent(context, SupervisorRegistration::class.java).apply {
+                                            uiOnlyNavigate(context, 
+                                                Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "SupervisorRegistration").apply {
                                                     putExtra("INVITE_EMAIL", (generatedEmail.ifBlank { emailAddress }).trim())
                                                     putExtra("INVITE_CODE", code)
                                                 }
@@ -473,7 +468,7 @@ private fun launchSupervisorInviteEmail(
         putExtra(Intent.EXTRA_TEXT, body)
     }
     val started = runCatching {
-        context.startActivity(Intent.createChooser(emailIntent, "Send Supervisor Invitation Email"))
+        uiOnlyNavigate(context, Intent.createChooser(emailIntent, "Send Supervisor Invitation Email"))
     }.isSuccess
     if (!started) {
         Toast.makeText(
@@ -499,6 +494,53 @@ private fun InviteLabel(label: String) {
 @Composable
 fun SuperAdminInvitePreview() {
     ResQTheme {
-        SuperAdminInviteScreen(viewModel = null)
+        SuperAdminInviteScreen()
     }
+}
+
+
+private data class SuperAdminInviteModel(
+    var id: String = "",
+    val fullName: String = "",
+    val emailAddress: String = "",
+    val assignedStation: String = "Lalitpur District Police Office",
+    val jurisdiction: String = "",
+    val invitationCode: String = "RESQ-SUP-8492",
+    val invitationLink: String = "https://resq.app/invite/RESQ-SUP-8492",
+    val status: String = "Pending",
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+private class UiOnlySuperAdminInviteController {
+    fun generateInvitation(
+        fullName: String,
+        email: String,
+        station: String,
+        jurisdiction: String,
+        callback: (Boolean, SuperAdminInviteModel?, String) -> Unit
+    ) {
+        if (fullName.isBlank() || email.isBlank()) {
+            callback(false, null, "Please fill name and email")
+        } else {
+            val code = "RESQ-SUP-8492"
+            callback(
+                true,
+                SuperAdminInviteModel(
+                    fullName = fullName,
+                    emailAddress = email,
+                    assignedStation = station,
+                    jurisdiction = jurisdiction,
+                    invitationCode = code,
+                    invitationLink = "https://resq.app/invite/$code"
+                ),
+                "Invitation generated (UI Preview)"
+            )
+        }
+    }
+}
+
+
+private fun uiOnlyNavigate(context: android.content.Context, intent: Intent) {
+    val target = intent.getStringExtra("UI_TARGET") ?: "Next Screen"
+    android.widget.Toast.makeText(context, "UI Preview -> $target", android.widget.Toast.LENGTH_SHORT).show()
 }

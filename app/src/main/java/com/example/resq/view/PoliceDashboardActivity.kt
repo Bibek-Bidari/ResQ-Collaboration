@@ -26,10 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.resq.model.PoliceDashboardModel
-import com.example.resq.repository.PoliceDashboardRepoImpl
 import com.example.resq.ui.theme.ResQTheme
-import com.example.resq.viewmodel.PoliceDashboardViewModel
 
 class PoliceDashboardActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,12 +48,10 @@ class PoliceDashboardActivity : ComponentActivity() {
 
 @Composable
 fun PoliceDashboardScreen(
-    officerName: String = "SI Bikram Thapa",
-    viewModel: PoliceDashboardViewModel? = if (LocalInspectionMode.current) null else remember {
-        runCatching { PoliceDashboardViewModel(PoliceDashboardRepoImpl()) }.getOrNull()
-    }
+    officerName: String = "SI Bikram Thapa"
 ) {
     val context = LocalContext.current
+    val viewModel: UiOnlyPoliceDashboardController? = remember { UiOnlyPoliceDashboardController() }
     var dashboardData by remember { mutableStateOf(PoliceDashboardModel(officerName = officerName)) }
 
     LaunchedEffect(officerName, viewModel) {
@@ -196,7 +191,7 @@ fun PoliceDashboardScreen(
                                 badgeTextColor = ResqRedAccent,
                                 modifier = Modifier.weight(1f),
                                 onClick = {
-                                    context.startActivity(Intent(context, PoliceAssignmentsActivity::class.java))
+                                    uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "PoliceAssignmentsActivity"))
                                 }
                             )
                             ResqKpiGridCard(
@@ -210,7 +205,7 @@ fun PoliceDashboardScreen(
                                 badgeTextColor = ResqWarningAmber,
                                 modifier = Modifier.weight(1f),
                                 onClick = {
-                                    context.startActivity(Intent(context, PoliceAssignmentsActivity::class.java))
+                                    uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "PoliceAssignmentsActivity"))
                                 }
                             )
                         }
@@ -298,7 +293,7 @@ fun PoliceDashboardScreen(
                                                 viewModel?.acceptIncomingAssignment(incoming.assignmentId) { ok, msg ->
                                                     Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                                                     if (ok) {
-                                                        context.startActivity(Intent(context, PoliceAssignmentsActivity::class.java))
+                                                        uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "PoliceAssignmentsActivity"))
                                                     }
                                                 }
                                             },
@@ -391,7 +386,7 @@ fun PoliceDashboardScreen(
                                     ) {
                                         Button(
                                             onClick = {
-                                                context.startActivity(Intent(context, PoliceAssignmentsActivity::class.java))
+                                                uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "PoliceAssignmentsActivity"))
                                             },
                                             shape = RoundedCornerShape(12.dp),
                                             colors = ButtonDefaults.buttonColors(containerColor = ResqDarkNavy),
@@ -403,7 +398,7 @@ fun PoliceDashboardScreen(
                                         }
                                         OutlinedButton(
                                             onClick = {
-                                                context.startActivity(Intent(context, MapActivity::class.java))
+                                                uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "MapActivity"))
                                             },
                                             shape = RoundedCornerShape(12.dp),
                                             border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
@@ -428,6 +423,62 @@ fun PoliceDashboardScreen(
 @Composable
 fun PoliceDashboardPreview() {
     ResQTheme {
-        PoliceDashboardScreen(viewModel = null)
+        PoliceDashboardScreen()
     }
+}
+
+
+private data class PoliceDashAssignmentItem(
+    val assignmentId: String,
+    val title: String,
+    val category: String,
+    val location: String,
+    val distanceKm: String,
+    val etaText: String,
+    val severity: String,
+    val status: String,
+    val timeAgo: String,
+    val citizenName: String,
+    val citizenPhone: String,
+    val coordinatesText: String,
+    val description: String,
+    val latitude: Double,
+    val longitude: Double,
+    val notes: String = ""
+)
+
+private data class PoliceDashboardModel(
+    val officerName: String = "SI Bikram Thapa",
+    val badgeId: String = "NP-2041",
+    val unitCode: String = "Unit Ktm-04",
+    val onDuty: Boolean = true,
+    val pendingAssignmentsCount: Int = 1,
+    val activeResponseCount: Int = 1,
+    val resolvedTodayCount: Int = 7,
+    val avgEtaText: String = "4m",
+    val incomingAssignment: PoliceDashAssignmentItem? = PoliceDashAssignmentItem("#RQ-4821", "Road Accident — Thamel Marg", "Road Accident", "Thamel Marg, Kathmandu", "0.9 km", "ETA 4m", "HIGH", "PENDING", "2m ago", "Aarav Shrestha", "+977-9841-234567", "27.7154, 85.3123", "Two-wheeler collision near Thamel Chowk.", 27.7154, 85.3123),
+    val activeAssignment: PoliceDashAssignmentItem? = PoliceDashAssignmentItem("#RQ-4818", "Theft / Crime — Lazimpat", "Theft / Crime", "Lazimpat Rd, Kathmandu", "1.3 km", "ETA 6m", "HIGH", "ON THE WAY", "11m ago", "Suman Karki", "+977-9841-220194", "27.7212, 85.3192", "Purse snatching near bus stop.", 27.7212, 85.3192)
+)
+
+private class UiOnlyPoliceDashboardController {
+    private var current = PoliceDashboardModel()
+    fun getPoliceDashboardData(officerNameHint: String? = null, callback: (Boolean, PoliceDashboardModel, String) -> Unit) {
+        callback(true, current.copy(officerName = officerNameHint?.takeIf { it.isNotBlank() } ?: current.officerName), "Loaded")
+    }
+    fun setOnDutyStatus(onDuty: Boolean, callback: (Boolean, String) -> Unit) {
+        current = current.copy(onDuty = onDuty)
+        callback(true, if (onDuty) "Officer now On Duty (UI Preview)" else "Officer now Off Duty (UI Preview)")
+    }
+    fun acceptIncomingAssignment(id: String, callback: (Boolean, String) -> Unit) {
+        callback(true, "Assignment accepted (UI Preview)")
+    }
+    fun declineIncomingAssignment(id: String, callback: (Boolean, String) -> Unit) {
+        callback(true, "Assignment declined (UI Preview)")
+    }
+}
+
+
+private fun uiOnlyNavigate(context: android.content.Context, intent: Intent) {
+    val target = intent.getStringExtra("UI_TARGET") ?: "Next Screen"
+    android.widget.Toast.makeText(context, "UI Preview -> $target", android.widget.Toast.LENGTH_SHORT).show()
 }

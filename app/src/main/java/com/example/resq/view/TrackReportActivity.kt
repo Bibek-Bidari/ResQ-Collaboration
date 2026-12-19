@@ -1,4 +1,5 @@
 package com.example.resq.view
+import android.widget.Toast
 
 import android.content.Intent
 import android.net.Uri
@@ -34,10 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.resq.model.TrackReportModel
-import com.example.resq.repository.TrackReportRepoImpl
 import com.example.resq.ui.theme.ResQTheme
-import com.example.resq.viewmodel.TrackReportViewModel
 
 class TrackReportActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -63,12 +61,10 @@ class TrackReportActivity : ComponentActivity() {
 @Composable
 fun TrackReportScreen(
     reportId: String = "#RQ-4821",
-    viewModel: TrackReportViewModel? = if (LocalInspectionMode.current) null else remember {
-        runCatching { TrackReportViewModel(TrackReportRepoImpl()) }.getOrNull()
-    },
     onBackClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val viewModel: UiOnlyTrackReportController? = remember { UiOnlyTrackReportController() }
     var trackData by remember { mutableStateOf(TrackReportModel(reportId = reportId)) }
 
     LaunchedEffect(reportId, viewModel) {
@@ -153,7 +149,7 @@ fun TrackReportScreen(
                             .clip(RoundedCornerShape(16.dp))
                             .background(Color(0xFFF3F6FB))
                             .clickable {
-                                context.startActivity(Intent(context, MapActivity::class.java))
+                                uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "MapActivity"))
                             }
                     ) {
                         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -262,7 +258,7 @@ fun TrackReportScreen(
                             .clip(CircleShape)
                             .background(Color(0xFFDCFCE7))
                             .clickable {
-                                context.startActivity(
+                                uiOnlyNavigate(context, 
                                     Intent(Intent.ACTION_DIAL, Uri.parse("tel:${report.officerPhone}"))
                                 )
                             },
@@ -405,6 +401,46 @@ private fun TimelineStepRow(
 @Composable
 fun TrackReportScreenPreview() {
     ResQTheme {
-        TrackReportScreen(viewModel = null)
+        TrackReportScreen()
     }
+}
+
+
+private data class TrackTimelineStep(
+    val title: String = "",
+    val subtitle: String = "",
+    val timeText: String = "",
+    val state: String = "DONE"
+)
+
+private data class TrackReportModel(
+    val reportId: String = "#RQ-4821",
+    val title: String = "Road Accident — Thamel Marg",
+    val status: String = "OFFICER EN ROUTE",
+    val etaText: String = "ETA 4 mins",
+    val reportedAt: String = "Today, 10:42 AM",
+    val isActive: Boolean = true,
+    val officerName: String = "SI Bikram Thapa",
+    val officerUnit: String = "Unit Ktm-04",
+    val officerDistance: String = "0.9 km away",
+    val officerPhone: String = "100",
+    val summaryText: String = "Assigned to SI Bikram Thapa",
+    val timelineSteps: List<TrackTimelineStep> = listOf(
+        TrackTimelineStep("Report Submitted", "Logged via ResQ Citizen App", "10:42 AM", "DONE"),
+        TrackTimelineStep("Unit Dispatched", "SI Bikram Thapa accepted assignment", "10:43 AM", "DONE"),
+        TrackTimelineStep("Officer En Route", "0.9 km away · ETA 4 mins", "Now", "ACTIVE"),
+        TrackTimelineStep("Arrived & Resolved", "Pending responder completion", "--", "PENDING")
+    )
+)
+
+private class UiOnlyTrackReportController {
+    fun getReportTracking(reportId: String, callback: (Boolean, TrackReportModel, String) -> Unit) {
+        callback(true, TrackReportModel(reportId = reportId.ifBlank { "#RQ-4821" }), "Preview loaded")
+    }
+}
+
+
+private fun uiOnlyNavigate(context: android.content.Context, intent: Intent) {
+    val target = intent.getStringExtra("UI_TARGET") ?: "Next Screen"
+    android.widget.Toast.makeText(context, "UI Preview -> $target", android.widget.Toast.LENGTH_SHORT).show()
 }

@@ -51,10 +51,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.resq.R
-import com.example.resq.model.ResetPasswordModel
-import com.example.resq.repository.ResetPasswordRepoImpl
 import com.example.resq.ui.theme.ResQTheme
-import com.example.resq.viewmodel.ResetPasswordViewModel
 import kotlinx.coroutines.delay
 
 class ResetPasswordActivity : ComponentActivity() {
@@ -72,13 +69,13 @@ class ResetPasswordActivity : ComponentActivity() {
                         email = emailExtra,
                         onBackClick = { finish() },
                         onChangeEmailClick = {
-                            val intent = Intent(this, ForgetPasswordActivity::class.java)
-                            startActivity(intent)
+                            val intent = Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "ForgetPasswordActivity")
+                            uiOnlyNavigate(this, intent)
                             finish()
                         },
                         onLoginClick = {
-                            val intent = Intent(this, ResqLoginActivity::class.java)
-                            startActivity(intent)
+                            val intent = Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "ResqLoginActivity")
+                            uiOnlyNavigate(this, intent)
                             finish()
                         }
                     )
@@ -91,14 +88,12 @@ class ResetPasswordActivity : ComponentActivity() {
 @Composable
 fun ResetPasswordScreen(
     email: String = "name@example.com",
-    viewModel: ResetPasswordViewModel? = if (LocalInspectionMode.current) null else remember {
-        runCatching { ResetPasswordViewModel(ResetPasswordRepoImpl()) }.getOrNull()
-    },
     onBackClick: () -> Unit = {},
     onChangeEmailClick: () -> Unit = {},
     onLoginClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val viewModel: UiOnlyResetPasswordController? = remember { UiOnlyResetPasswordController() }
 
     val otpDigits = remember { mutableStateListOf("", "", "", "", "", "") }
     val focusRequesters = remember { List(6) { FocusRequester() } }
@@ -144,8 +139,8 @@ fun ResetPasswordScreen(
                 isLoading = false
                 Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                 if (success) {
-                    val intent = Intent(context, ResqLoginActivity::class.java)
-                    context.startActivity(intent)
+                    val intent = Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "ResqLoginActivity")
+                    uiOnlyNavigate(context, intent)
                     (context as? ComponentActivity)?.finish()
                 }
             }
@@ -304,8 +299,8 @@ fun ResetPasswordScreen(
                                 if (onChangeEmailClick != {}) {
                                     onChangeEmailClick()
                                 } else {
-                                    val intent = Intent(context, ForgetPasswordActivity::class.java)
-                                    context.startActivity(intent)
+                                    val intent = Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "ForgetPasswordActivity")
+                                    uiOnlyNavigate(context, intent)
                                     (context as? ComponentActivity)?.finish()
                                 }
                             }
@@ -558,8 +553,8 @@ fun ResetPasswordScreen(
                             if (onLoginClick != {}) {
                                 onLoginClick()
                             } else {
-                                val intent = Intent(context, ResqLoginActivity::class.java)
-                                context.startActivity(intent)
+                                val intent = Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "ResqLoginActivity")
+                                uiOnlyNavigate(context, intent)
                                 (context as? ComponentActivity)?.finish()
                             }
                         },
@@ -666,7 +661,33 @@ fun ResetPasswordScreen(
 fun ResetPasswordScreenPreview() {
     ResQTheme {
         ResetPasswordScreen(
-            viewModel = null
-        )
+            )
     }
+}
+
+
+private data class ResetPasswordModel(
+    val email: String = "",
+    val otpCode: String = "",
+    val newPassword: String = "",
+    val confirmPassword: String = ""
+)
+
+private class UiOnlyResetPasswordController {
+    fun resetPassword(model: ResetPasswordModel, callback: (Boolean, String) -> Unit) {
+        when {
+            model.otpCode.length < 6 -> callback(false, "Please enter the complete 6-digit verification code")
+            model.newPassword.isBlank() || model.newPassword != model.confirmPassword -> callback(false, "Passwords do not match")
+            else -> callback(true, "Password reset successful (UI Preview)")
+        }
+    }
+    fun resendCode(email: String, callback: (Boolean, String) -> Unit) {
+        callback(true, "Verification code resent (UI Preview)")
+    }
+}
+
+
+private fun uiOnlyNavigate(context: android.content.Context, intent: Intent) {
+    val target = intent.getStringExtra("UI_TARGET") ?: "Next Screen"
+    android.widget.Toast.makeText(context, "UI Preview -> $target", android.widget.Toast.LENGTH_SHORT).show()
 }

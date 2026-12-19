@@ -53,11 +53,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.resq.R
-import com.example.resq.model.ResqUserProfile
-import com.example.resq.repository.ResqLoginRepoImpl
-import com.example.resq.repository.isValidEmailFormat
 import com.example.resq.ui.theme.ResQTheme
-import com.example.resq.viewmodel.ResqLoginViewModel
 
 class ResqLoginActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -72,18 +68,18 @@ class ResqLoginActivity : ComponentActivity() {
                     ResqLoginScreen(
                         onBackClick = { finish() },
                         onForgotPasswordClick = {
-                            val intent = Intent(this, ForgetPasswordActivity::class.java)
-                            startActivity(intent)
+                            val intent = Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "ForgetPasswordActivity")
+                            uiOnlyNavigate(this, intent)
                         },
                         onCreateAccountClick = { role ->
                             val intent = when (role) {
-                                "Officer" -> Intent(this, PoliceRegistrationActivity::class.java)
-                                "Supervisor" -> Intent(this, SupervisorRegistration::class.java)
-                                else -> Intent(this, ResqCreateAccountActivity::class.java).apply {
+                                "Officer" -> Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "PoliceRegistrationActivity")
+                                "Supervisor" -> Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "SupervisorRegistration")
+                                else -> Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "ResqCreateAccountActivity").apply {
                                     putExtra("ROLE", role)
                                 }
                             }
-                            startActivity(intent)
+                            uiOnlyNavigate(this, intent)
                         }
                     )
                 }
@@ -94,14 +90,12 @@ class ResqLoginActivity : ComponentActivity() {
 
 @Composable
 fun ResqLoginScreen(
-    viewModel: ResqLoginViewModel? = if (LocalInspectionMode.current) null else remember {
-        runCatching { ResqLoginViewModel(ResqLoginRepoImpl()) }.getOrNull()
-    },
     onBackClick: (() -> Unit)? = null,
     onForgotPasswordClick: (() -> Unit)? = null,
     onCreateAccountClick: ((String) -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val viewModel: UiOnlyLoginController? = remember { UiOnlyLoginController() }
     val isPreview = LocalInspectionMode.current
     val prefs = remember(context, isPreview) {
         if (isPreview) null else context.getSharedPreferences("resq_auth_prefs", Context.MODE_PRIVATE)
@@ -490,8 +484,8 @@ fun ResqLoginScreen(
                             color = Color(0xFFD31B39),
                             modifier = Modifier.clickable {
                                 onForgotPasswordClick?.invoke() ?: run {
-                                    val intent = Intent(context, ForgetPasswordActivity::class.java)
-                                    context.startActivity(intent)
+                                    val intent = Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "ForgetPasswordActivity")
+                                    uiOnlyNavigate(context, intent)
                                 }
                             }
                         )
@@ -592,13 +586,13 @@ fun ResqLoginScreen(
                             .clickable {
                                 onCreateAccountClick?.invoke(selectedRole) ?: run {
                                     val intent = when (selectedRole) {
-                                        "Officer" -> Intent(context, PoliceRegistrationActivity::class.java)
-                                        "Supervisor" -> Intent(context, SupervisorRegistration::class.java)
-                                        else -> Intent(context, ResqCreateAccountActivity::class.java).apply {
+                                        "Officer" -> Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "PoliceRegistrationActivity")
+                                        "Supervisor" -> Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "SupervisorRegistration")
+                                        else -> Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "ResqCreateAccountActivity").apply {
                                             putExtra("ROLE", selectedRole)
                                         }
                                     }
-                                    context.startActivity(intent)
+                                    uiOnlyNavigate(context, intent)
                                 }
                             }
                             .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -664,7 +658,7 @@ fun ResqLoginScreen(
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFFD31B39),
                         modifier = Modifier.clickable {
-                            context.startActivity(Intent(context, SupportActivity::class.java))
+                            uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "SupportActivity"))
                         }
                     )
                 }
@@ -792,38 +786,24 @@ fun ResqSocialButton(
 fun ResqLoginScreenPreview() {
     ResQTheme {
         ResqLoginScreen(
-            viewModel = null
-        )
+            )
     }
 }
 
-internal fun navigateToLoginScreen(context: Context) {
-    val intent = Intent(context, ResqLoginActivity::class.java).apply {
+private fun navigateToLoginScreen(context: Context) {
+    val intent = Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "ResqLoginActivity").apply {
         flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
     }
-    context.startActivity(intent)
+    uiOnlyNavigate(context, intent)
     (context as? ComponentActivity)?.finish()
 }
 
-internal fun navigateToRoleDashboard(context: Context, profile: ResqUserProfile) {
-    val targetClass = when (profile.role) {
-        "Officer" -> PoliceDashboardActivity::class.java
-        "Supervisor" -> SupervisorDashboardActivity::class.java
-        "Super Admin" -> SuperAdminHomeActivity::class.java
-        else -> DashboardActivity::class.java
-    }
-    val targetIntent = Intent(context, targetClass).apply {
-        putExtra("USER_UID", profile.uid)
-        putExtra("USER_ROLE", profile.role)
-        putExtra("USER_NAME", profile.fullName)
-        putExtra("USER_EMAIL", profile.email)
-    }
-    context.startActivity(targetIntent)
-    (context as? ComponentActivity)?.finish()
+private fun navigateToRoleDashboard(context: Context, profile: ResqUserProfile) {
+    Toast.makeText(context, "UI Preview -> ${profile.role} Dashboard", Toast.LENGTH_SHORT).show()
 }
 
 @Composable
-internal fun AuthFeedbackBanner(
+private fun AuthFeedbackBanner(
     message: String,
     isError: Boolean,
     modifier: Modifier = Modifier
@@ -859,4 +839,39 @@ internal fun AuthFeedbackBanner(
             lineHeight = 16.sp
         )
     }
+}
+
+
+private fun isValidEmailFormat(email: String): Boolean =
+    Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$").matches(email.trim())
+
+private data class ResqUserProfile(
+    val uid: String = "",
+    val fullName: String = "",
+    val email: String = "",
+    val phoneNumber: String = "",
+    val role: String = "Citizen",
+    val isVerified: Boolean = true
+)
+
+private class UiOnlyLoginController {
+    fun loginWithProfile(
+        email: String,
+        password: String,
+        role: String,
+        rememberMe: Boolean,
+        callback: (Boolean, String, ResqUserProfile?) -> Unit
+    ) {
+        callback(
+            true,
+            "Login preview successful as $role",
+            ResqUserProfile(uid = "preview-uid", fullName = "Preview User", email = email, role = role)
+        )
+    }
+}
+
+
+private fun uiOnlyNavigate(context: android.content.Context, intent: Intent) {
+    val target = intent.getStringExtra("UI_TARGET") ?: "Next Screen"
+    android.widget.Toast.makeText(context, "UI Preview -> $target", android.widget.Toast.LENGTH_SHORT).show()
 }

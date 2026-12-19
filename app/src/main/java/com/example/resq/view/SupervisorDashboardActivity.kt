@@ -1,4 +1,5 @@
 package com.example.resq.view
+import android.widget.Toast
 
 import android.content.Intent
 import android.os.Bundle
@@ -26,10 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.resq.model.SupervisorDashboardModel
-import com.example.resq.repository.SupervisorDashboardRepoImpl
 import com.example.resq.ui.theme.ResQTheme
-import com.example.resq.viewmodel.SupervisorDashboardViewModel
 
 class SupervisorDashboardActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,12 +49,10 @@ class SupervisorDashboardActivity : ComponentActivity() {
 
 @Composable
 fun SupervisorDashboardScreen(
-    supervisorName: String = "Bibek Adhikari",
-    viewModel: SupervisorDashboardViewModel? = if (LocalInspectionMode.current) null else remember {
-        runCatching { SupervisorDashboardViewModel(SupervisorDashboardRepoImpl()) }.getOrNull()
-    }
+    supervisorName: String = "Bibek Adhikari"
 ) {
     val context = LocalContext.current
+    val viewModel: UiOnlySupervisorDashboardController? = remember { UiOnlySupervisorDashboardController() }
     var dashboardData by remember { mutableStateOf(SupervisorDashboardModel(supervisorName = supervisorName)) }
 
     LaunchedEffect(supervisorName, viewModel) {
@@ -132,7 +128,7 @@ fun SupervisorDashboardScreen(
                                 badgeTextColor = ResqRedAccent,
                                 modifier = Modifier.weight(1f),
                                 onClick = {
-                                    context.startActivity(Intent(context, SupervisorIncidentMonitorActivity::class.java))
+                                    uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "SupervisorIncidentMonitorActivity"))
                                 }
                             )
                             ResqKpiGridCard(
@@ -146,7 +142,7 @@ fun SupervisorDashboardScreen(
                                 badgeTextColor = ResqWarningAmber,
                                 modifier = Modifier.weight(1f),
                                 onClick = {
-                                    context.startActivity(Intent(context, SupervisorOfficerVerificationActivity::class.java))
+                                    uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "SupervisorOfficerVerificationActivity"))
                                 }
                             )
                         }
@@ -168,7 +164,7 @@ fun SupervisorDashboardScreen(
                                 badgeTextColor = ResqSuccessGreen,
                                 modifier = Modifier.weight(1f),
                                 onClick = {
-                                    context.startActivity(Intent(context, SupervisorOfficerVerificationActivity::class.java))
+                                    uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "SupervisorOfficerVerificationActivity"))
                                 }
                             )
                             ResqKpiGridCard(
@@ -228,7 +224,7 @@ fun SupervisorDashboardScreen(
 
                                 Button(
                                     onClick = {
-                                        context.startActivity(Intent(context, SupervisorOfficerVerificationActivity::class.java))
+                                        uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "SupervisorOfficerVerificationActivity"))
                                     },
                                     shape = CircleShape,
                                     colors = ButtonDefaults.buttonColors(
@@ -256,6 +252,29 @@ fun SupervisorDashboardScreen(
 @Composable
 fun SupervisorDashboardPreview() {
     ResQTheme {
-        SupervisorDashboardScreen(viewModel = null)
+        SupervisorDashboardScreen()
     }
+}
+
+
+private data class SupervisorDashboardModel(
+    val supervisorName: String = "Bibek Adhikari",
+    val stationTitle: String = "Kathmandu Metropolitan HQ",
+    val activeEmergenciesCount: Int = 12,
+    val pendingVerificationCount: Int = 6,
+    val verifiedOfficersCount: Int = 148,
+    val availableOfficersCount: Int = 42,
+    val unreadNotificationsCount: Int = 2
+)
+
+private class UiOnlySupervisorDashboardController {
+    fun getSupervisorDashboardData(nameHint: String? = null, callback: (Boolean, SupervisorDashboardModel, String) -> Unit) {
+        callback(true, SupervisorDashboardModel(supervisorName = nameHint?.takeIf { it.isNotBlank() } ?: "Bibek Adhikari"), "Loaded")
+    }
+}
+
+
+private fun uiOnlyNavigate(context: android.content.Context, intent: Intent) {
+    val target = intent.getStringExtra("UI_TARGET") ?: "Next Screen"
+    android.widget.Toast.makeText(context, "UI Preview -> $target", android.widget.Toast.LENGTH_SHORT).show()
 }

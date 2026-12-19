@@ -1,4 +1,15 @@
 package com.example.resq.view
+import android.widget.Toast
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SupportAgent
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.SupportAgent
 
 import android.content.Intent
 import android.os.Bundle
@@ -27,11 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.resq.model.CitizenReportItem
-import com.example.resq.model.MyReportsModel
-import com.example.resq.repository.MyReportsRepoImpl
 import com.example.resq.ui.theme.ResQTheme
-import com.example.resq.viewmodel.MyReportsViewModel
 
 class MyReportsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,12 +58,9 @@ class MyReportsActivity : ComponentActivity() {
 }
 
 @Composable
-fun MyReportsScreen(
-    viewModel: MyReportsViewModel? = if (LocalInspectionMode.current) null else remember {
-        runCatching { MyReportsViewModel(MyReportsRepoImpl()) }.getOrNull()
-    }
-) {
+fun MyReportsScreen() {
     val context = LocalContext.current
+    val viewModel: UiOnlyMyReportsController? = remember { UiOnlyMyReportsController() }
     var myReportsData by remember { mutableStateOf(MyReportsModel()) }
     var selectedFilter by remember { mutableStateOf("All") }
     var selectedSummaryReport by remember { mutableStateOf<CitizenReportItem?>(null) }
@@ -86,7 +90,7 @@ fun MyReportsScreen(
                 trailingContent = {
                     Button(
                         onClick = {
-                            context.startActivity(Intent(context, ReportIncidentActivity::class.java))
+                            uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "ReportIncidentActivity"))
                         },
                         shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(
@@ -175,8 +179,8 @@ fun MyReportsScreen(
                             .fillMaxWidth()
                             .clickable {
                                 if (isActive) {
-                                    context.startActivity(
-                                        Intent(context, TrackReportActivity::class.java).apply {
+                                    uiOnlyNavigate(context, 
+                                        Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "TrackReportActivity").apply {
                                             putExtra("REPORT_ID", item.reportId)
                                         }
                                     )
@@ -280,8 +284,8 @@ fun MyReportsScreen(
                 Button(
                     onClick = {
                         selectedSummaryReport = null
-                        context.startActivity(
-                            Intent(context, TrackReportActivity::class.java).apply {
+                        uiOnlyNavigate(context, 
+                            Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "TrackReportActivity").apply {
                                 putExtra("REPORT_ID", summary.reportId)
                             }
                         )
@@ -302,6 +306,90 @@ fun MyReportsScreen(
 @Composable
 fun MyReportsScreenPreview() {
     ResQTheme {
-        MyReportsScreen(viewModel = null)
+        MyReportsScreen()
     }
+}
+
+
+@Composable
+private fun DashboardBottomNavBar(
+    selectedTab: Int,
+    onTabSelected: (Int) -> Unit
+) {
+    NavigationBar(
+        containerColor = Color.White,
+        tonalElevation = 8.dp,
+        modifier = Modifier.height(64.dp)
+    ) {
+        val items = listOf(
+            Triple("Home", Icons.Outlined.Home, Icons.Filled.Home),
+            Triple("My Reports", Icons.Outlined.Description, Icons.Filled.Description),
+            Triple("Map", Icons.Outlined.LocationOn, Icons.Filled.LocationOn),
+            Triple("Support", Icons.Outlined.SupportAgent, Icons.Filled.SupportAgent),
+            Triple("Settings", Icons.Outlined.Settings, Icons.Filled.Settings)
+        )
+        items.forEachIndexed { index, (label, unselectedIcon, selectedIcon) ->
+            NavigationBarItem(
+                selected = selectedTab == index,
+                onClick = { onTabSelected(index) },
+                icon = {
+                    Icon(
+                        imageVector = if (selectedTab == index) selectedIcon else unselectedIcon,
+                        contentDescription = label,
+                        tint = if (selectedTab == index) Color(0xFFD31B39) else Color(0xFF64748B),
+                        modifier = Modifier.size(20.dp)
+                    )
+                },
+                label = {
+                    Text(
+                        text = label,
+                        fontSize = 10.sp,
+                        fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Medium,
+                        color = if (selectedTab == index) Color(0xFFD31B39) else Color(0xFF64748B)
+                    )
+                },
+                colors = NavigationBarItemDefaults.colors(indicatorColor = Color.Transparent)
+            )
+        }
+    }
+}
+
+private data class CitizenReportItem(
+    val reportId: String,
+    val title: String,
+    val category: String,
+    val location: String,
+    val status: String,
+    val isActive: Boolean,
+    val assignedOfficer: String,
+    val officerUnit: String,
+    val officerPhone: String,
+    val etaText: String,
+    val distanceKm: String,
+    val reportedAt: String,
+    val summaryText: String,
+    val description: String = "",
+    val evidenceAttached: Boolean = false
+)
+
+private data class MyReportsModel(
+    val reports: List<CitizenReportItem> = listOf(
+        CitizenReportItem("#RQ-4821", "Road Accident — Thamel Marg", "Road Accident", "Thamel Marg, Kathmandu", "Officer En Route", true, "SI Bikram Thapa", "Unit Ktm-04", "100", "ETA 4 mins", "0.9 km", "Today, 10:42 AM", "Assigned · ETA 4 mins", "Two-wheeler collision near chowk."),
+        CitizenReportItem("#RQ-4790", "Ambulance Request — Durbar Marg", "Road Accident", "Durbar Marg, Kathmandu", "Resolved", false, "Bir Hospital ALS Unit", "EMS Unit 02", "102", "Completed", "1.8 km", "Nov 28, 04:15 PM", "Transported safely", "Medical support completed.")
+    ),
+    val allCount: Int = 2,
+    val activeCount: Int = 1,
+    val resolvedCount: Int = 1
+)
+
+private class UiOnlyMyReportsController {
+    fun getMyReports(callback: (Boolean, MyReportsModel, String) -> Unit) {
+        callback(true, MyReportsModel(), "Preview loaded")
+    }
+}
+
+
+private fun uiOnlyNavigate(context: android.content.Context, intent: Intent) {
+    val target = intent.getStringExtra("UI_TARGET") ?: "Next Screen"
+    android.widget.Toast.makeText(context, "UI Preview -> $target", android.widget.Toast.LENGTH_SHORT).show()
 }

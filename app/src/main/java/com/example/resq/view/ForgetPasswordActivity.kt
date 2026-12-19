@@ -47,10 +47,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.resq.R
-import com.example.resq.model.ForgetPasswordModel
-import com.example.resq.repository.ForgetPasswordRepoImpl
 import com.example.resq.ui.theme.ResQTheme
-import com.example.resq.viewmodel.ForgetPasswordViewModel
 
 class ForgetPasswordActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -65,8 +62,8 @@ class ForgetPasswordActivity : ComponentActivity() {
                     ForgetPasswordScreen(
                         onBackClick = { finish() },
                         onLoginClick = {
-                            val intent = Intent(this, ResqLoginActivity::class.java)
-                            startActivity(intent)
+                            val intent = Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "ResqLoginActivity")
+                            uiOnlyNavigate(this, intent)
                             finish()
                         }
                     )
@@ -78,13 +75,11 @@ class ForgetPasswordActivity : ComponentActivity() {
 
 @Composable
 fun ForgetPasswordScreen(
-    viewModel: ForgetPasswordViewModel? = if (LocalInspectionMode.current) null else remember {
-        runCatching { ForgetPasswordViewModel(ForgetPasswordRepoImpl()) }.getOrNull()
-    },
     onBackClick: () -> Unit = {},
     onLoginClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val viewModel: UiOnlyForgetPasswordController? = remember { UiOnlyForgetPasswordController() }
 
     var email by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(false) }
@@ -99,10 +94,10 @@ fun ForgetPasswordScreen(
                 isLoading = false
                 Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                 if (success) {
-                    val intent = Intent(context, ResetPasswordActivity::class.java).apply {
+                    val intent = Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "ResetPasswordActivity").apply {
                         putExtra("EMAIL", email)
                     }
-                    context.startActivity(intent)
+                    uiOnlyNavigate(context, intent)
                     (context as? ComponentActivity)?.finish()
                 }
             }
@@ -394,8 +389,8 @@ fun ForgetPasswordScreen(
                             if (onLoginClick != {}) {
                                 onLoginClick()
                             } else {
-                                val intent = Intent(context, ResqLoginActivity::class.java)
-                                context.startActivity(intent)
+                                val intent = Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "ResqLoginActivity")
+                                uiOnlyNavigate(context, intent)
                                 (context as? ComponentActivity)?.finish()
                             }
                         },
@@ -502,7 +497,22 @@ fun ForgetPasswordScreen(
 fun ForgetPasswordScreenPreview() {
     ResQTheme {
         ForgetPasswordScreen(
-            viewModel = null
-        )
+            )
     }
+}
+
+
+private data class ForgetPasswordModel(val email: String = "")
+
+private class UiOnlyForgetPasswordController {
+    fun sendResetCode(model: ForgetPasswordModel, callback: (Boolean, String) -> Unit) {
+        if (model.email.isBlank()) callback(false, "Please enter your registered email address")
+        else callback(true, "Password reset preview sent to ${model.email}")
+    }
+}
+
+
+private fun uiOnlyNavigate(context: android.content.Context, intent: Intent) {
+    val target = intent.getStringExtra("UI_TARGET") ?: "Next Screen"
+    android.widget.Toast.makeText(context, "UI Preview -> $target", android.widget.Toast.LENGTH_SHORT).show()
 }

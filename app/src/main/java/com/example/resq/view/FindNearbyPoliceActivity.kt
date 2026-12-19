@@ -1,4 +1,5 @@
 package com.example.resq.view
+import android.widget.Toast
 
 import android.content.Intent
 import android.net.Uri
@@ -38,10 +39,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.resq.R
-import com.example.resq.model.FindNearbyPoliceModel
-import com.example.resq.repository.FindNearbyPoliceRepoImpl
 import com.example.resq.ui.theme.ResQTheme
-import com.example.resq.viewmodel.FindNearbyPoliceViewModel
 
 class FindNearbyPoliceActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -62,12 +60,10 @@ class FindNearbyPoliceActivity : ComponentActivity() {
 
 @Composable
 fun FindNearbyPoliceScreen(
-    viewModel: FindNearbyPoliceViewModel? = if (LocalInspectionMode.current) null else remember {
-        runCatching { FindNearbyPoliceViewModel(FindNearbyPoliceRepoImpl()) }.getOrNull()
-    },
     onBackClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val viewModel: UiOnlyFindNearbyPoliceController? = remember { UiOnlyFindNearbyPoliceController() }
     var searchQuery by remember { mutableStateOf("") }
     var stationModel by remember { mutableStateOf(FindNearbyPoliceModel()) }
 
@@ -91,7 +87,7 @@ fun FindNearbyPoliceScreen(
                             .clip(CircleShape)
                             .background(Color(0xFF1E293B))
                             .clickable {
-                                context.startActivity(Intent(context, MapActivity::class.java))
+                                uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "MapActivity"))
                             },
                         contentAlignment = Alignment.Center
                     ) {
@@ -150,7 +146,7 @@ fun FindNearbyPoliceScreen(
                     .fillMaxWidth()
                     .height(172.dp)
                     .clickable {
-                        context.startActivity(Intent(context, MapActivity::class.java))
+                        uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "MapActivity"))
                     },
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = Color(0xFFF3F6FB)),
@@ -315,7 +311,7 @@ fun FindNearbyPoliceScreen(
                         ) {
                             OutlinedButton(
                                 onClick = {
-                                    context.startActivity(
+                                    uiOnlyNavigate(context, 
                                         Intent(Intent.ACTION_DIAL, Uri.parse("tel:${station.phone}"))
                                     )
                                 },
@@ -340,7 +336,7 @@ fun FindNearbyPoliceScreen(
 
                             Button(
                                 onClick = {
-                                    context.startActivity(Intent(context, MapActivity::class.java))
+                                    uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "MapActivity"))
                                 },
                                 shape = CircleShape,
                                 colors = ButtonDefaults.buttonColors(
@@ -389,6 +385,45 @@ private fun StationMapPin(modifier: Modifier = Modifier) {
 @Composable
 fun FindNearbyPoliceScreenPreview() {
     ResQTheme {
-        FindNearbyPoliceScreen(viewModel = null)
+        FindNearbyPoliceScreen()
     }
+}
+
+
+private data class NearbyPoliceStationItem(
+    val id: String,
+    val name: String,
+    val address: String,
+    val distanceKm: Double,
+    val phone: String,
+    val isOpen247: Boolean = true,
+    val latitude: Double = 27.7172,
+    val longitude: Double = 85.3240,
+    val hasPhotoPlaceholder: Boolean = false
+)
+
+private data class FindNearbyPoliceModel(
+    val searchQuery: String = "",
+    val stations: List<NearbyPoliceStationItem> = listOf(
+        NearbyPoliceStationItem("ST-03", "Tourist Police Circle Thamel", "Thamel Marg, Kathmandu", 0.9, "01-4247041"),
+        NearbyPoliceStationItem("ST-02", "Metropolitan Police Circle", "Lainchaur, Kathmandu", 1.4, "01-4411829"),
+        NearbyPoliceStationItem("ST-01", "District Police Office", "Bhadrakali, Kathmandu", 2.1, "01-4261945", hasPhotoPlaceholder = true)
+    ),
+    val totalWithinRadius: Int = 3
+)
+
+private class UiOnlyFindNearbyPoliceController {
+    fun getNearbyPoliceStations(query: String = "", callback: (Boolean, FindNearbyPoliceModel, String) -> Unit) {
+        val base = FindNearbyPoliceModel()
+        val filtered = if (query.isBlank()) base.stations else base.stations.filter {
+            it.name.contains(query, true) || it.address.contains(query, true)
+        }
+        callback(true, base.copy(searchQuery = query, stations = filtered, totalWithinRadius = filtered.size), "Loaded")
+    }
+}
+
+
+private fun uiOnlyNavigate(context: android.content.Context, intent: Intent) {
+    val target = intent.getStringExtra("UI_TARGET") ?: "Next Screen"
+    android.widget.Toast.makeText(context, "UI Preview -> $target", android.widget.Toast.LENGTH_SHORT).show()
 }

@@ -1,4 +1,6 @@
 package com.example.resq.view
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ErrorOutline
 
 import android.content.Intent
 import android.os.Bundle
@@ -46,10 +48,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.resq.R
-import com.example.resq.model.SupervisorRegistrationModel
-import com.example.resq.repository.SupervisorRegistrationRepoImpl
 import com.example.resq.ui.theme.ResQTheme
-import com.example.resq.viewmodel.SupervisorRegistrationViewModel
 
 class SupervisorRegistration : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -78,12 +77,10 @@ class SupervisorRegistration : ComponentActivity() {
 fun SupervisorRegistrationWizardScreen(
     initialEmail: String = "",
     initialCode: String = "",
-    viewModel: SupervisorRegistrationViewModel? = if (LocalInspectionMode.current) null else remember {
-        runCatching { SupervisorRegistrationViewModel(SupervisorRegistrationRepoImpl()) }.getOrNull()
-    },
     onBackClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val viewModel: UiOnlySupervisorRegController? = remember { UiOnlySupervisorRegController() }
     var currentStep by remember { mutableIntStateOf(1) } // 1=Invitation, 2=Details, 3=Security
 
     // Step 1
@@ -832,6 +829,70 @@ private fun PasswordRuleCheck(text: String, met: Boolean, modifier: Modifier = M
 @Composable
 fun SupervisorRegistrationPreview() {
     ResQTheme {
-        SupervisorRegistrationWizardScreen(viewModel = null)
+        SupervisorRegistrationWizardScreen()
     }
+}
+
+
+private fun isValidEmailFormat(email: String): Boolean =
+    Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$").matches(email.trim())
+
+private fun navigateToLoginScreen(context: android.content.Context) {
+    Toast.makeText(context, "UI Preview: Returning to Login Screen", Toast.LENGTH_SHORT).show()
+    (context as? ComponentActivity)?.finish()
+}
+
+@Composable
+private fun AuthFeedbackBanner(
+    message: String,
+    isError: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val containerColor = if (isError) Color(0xFFFFF1F2) else Color(0xFFF0FDF4)
+    val borderColor = if (isError) Color(0xFFFECDD3) else Color(0xFFBBF7D0)
+    val contentColor = if (isError) Color(0xFFB91C1C) else Color(0xFF15803D)
+    val icon = if (isError) Icons.Outlined.ErrorOutline else Icons.Outlined.CheckCircle
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(containerColor)
+            .border(1.dp, borderColor, RoundedCornerShape(12.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(18.dp))
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(text = message, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = contentColor, lineHeight = 16.sp)
+    }
+}
+
+private data class SupervisorRegistrationModel(
+    var uid: String = "",
+    val officialEmail: String = "",
+    val invitationCode: String = "",
+    val fullName: String = "",
+    val phoneNumber: String = "",
+    val designation: String = "Senior Supervisor",
+    val department: String = "Kathmandu Metropolitan HQ",
+    val password: String = "",
+    val agreedToTerms: Boolean = true,
+    val role: String = "Supervisor",
+    val isVerified: Boolean = true
+)
+
+private class UiOnlySupervisorRegController {
+    fun verifyInvitation(email: String, code: String, callback: (Boolean, String) -> Unit) {
+        if (email.isBlank() || code.isBlank()) callback(false, "Please enter official email and invite code")
+        else callback(true, "Invitation verified (UI Preview)")
+    }
+    fun registerSupervisor(model: SupervisorRegistrationModel, callback: (Boolean, String) -> Unit) {
+        callback(true, "Supervisor Registered! (UI Preview)")
+    }
+}
+
+
+private fun uiOnlyNavigate(context: android.content.Context, intent: Intent) {
+    val target = intent.getStringExtra("UI_TARGET") ?: "Next Screen"
+    android.widget.Toast.makeText(context, "UI Preview -> $target", android.widget.Toast.LENGTH_SHORT).show()
 }

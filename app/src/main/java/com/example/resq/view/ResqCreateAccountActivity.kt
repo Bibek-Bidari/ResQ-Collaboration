@@ -1,4 +1,7 @@
 package com.example.resq.view
+import androidx.compose.foundation.border
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ErrorOutline
 
 import android.content.Intent
 import android.os.Bundle
@@ -48,11 +51,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.resq.R
-import com.example.resq.model.ResqCreateAccountModel
-import com.example.resq.repository.ResqCreateAccountRepoImpl
-import com.example.resq.repository.isValidEmailFormat
 import com.example.resq.ui.theme.ResQTheme
-import com.example.resq.viewmodel.ResqCreateAccountViewModel
 import kotlinx.coroutines.delay
 
 class ResqCreateAccountActivity : ComponentActivity() {
@@ -79,13 +78,11 @@ class ResqCreateAccountActivity : ComponentActivity() {
 
 @Composable
 fun ResqCreateAccountScreen(
-    viewModel: ResqCreateAccountViewModel? = if (LocalInspectionMode.current) null else remember {
-        runCatching { ResqCreateAccountViewModel(ResqCreateAccountRepoImpl()) }.getOrNull()
-    },
     onBackClick: (() -> Unit)? = null,
     onLoginClick: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val viewModel: UiOnlyCreateAccountController? = remember { UiOnlyCreateAccountController() }
 
     val initialRole = (context as? ComponentActivity)?.intent?.getStringExtra("ROLE")?.let { role ->
         if (role.contains("Officer", ignoreCase = true)) "Police Officer" else "Citizen"
@@ -313,8 +310,8 @@ fun ResqCreateAccountScreen(
                             isSelected = selectedRole == "Police Officer",
                             onClick = {
                                 selectedRole = "Police Officer"
-                                val intent = Intent(context, PoliceRegistrationActivity::class.java)
-                                context.startActivity(intent)
+                                val intent = Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "PoliceRegistrationActivity")
+                                uiOnlyNavigate(context, intent)
                                 (context as? ComponentActivity)?.finish()
                             },
                             modifier = Modifier.weight(1f)
@@ -732,7 +729,62 @@ fun CreateAccountRolePill(
 fun ResqCreateAccountScreenPreview() {
     ResQTheme {
         ResqCreateAccountScreen(
-            viewModel = null
-        )
+            )
     }
+}
+
+
+private fun isValidEmailFormat(email: String): Boolean =
+    Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$").matches(email.trim())
+
+private fun navigateToLoginScreen(context: android.content.Context) {
+    Toast.makeText(context, "UI Preview: Returning to Login Screen", Toast.LENGTH_SHORT).show()
+    (context as? ComponentActivity)?.finish()
+}
+
+@Composable
+private fun AuthFeedbackBanner(
+    message: String,
+    isError: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val containerColor = if (isError) Color(0xFFFFF1F2) else Color(0xFFF0FDF4)
+    val borderColor = if (isError) Color(0xFFFECDD3) else Color(0xFFBBF7D0)
+    val contentColor = if (isError) Color(0xFFB91C1C) else Color(0xFF15803D)
+    val icon = if (isError) Icons.Outlined.ErrorOutline else Icons.Outlined.CheckCircle
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(containerColor)
+            .border(1.dp, borderColor, RoundedCornerShape(12.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(18.dp))
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(text = message, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = contentColor, lineHeight = 16.sp)
+    }
+}
+
+private data class ResqCreateAccountModel(
+    var id: String = "",
+    val role: String = "Citizen",
+    val fullName: String = "",
+    val phoneNumber: String = "",
+    val email: String = "",
+    val password: String = "",
+    val agreedToTerms: Boolean = true
+)
+
+private class UiOnlyCreateAccountController {
+    fun createAccount(model: ResqCreateAccountModel, callback: (Boolean, String) -> Unit) {
+        callback(true, "Registration Successful! (UI Preview)")
+    }
+}
+
+
+private fun uiOnlyNavigate(context: android.content.Context, intent: Intent) {
+    val target = intent.getStringExtra("UI_TARGET") ?: "Next Screen"
+    android.widget.Toast.makeText(context, "UI Preview -> $target", android.widget.Toast.LENGTH_SHORT).show()
 }

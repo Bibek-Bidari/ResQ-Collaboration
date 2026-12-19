@@ -38,10 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.resq.model.ReportIncidentModel
-import com.example.resq.repository.ReportIncidentRepoImpl
 import com.example.resq.ui.theme.ResQTheme
-import com.example.resq.viewmodel.ReportIncidentViewModel
 
 class ReportIncidentActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -70,12 +67,10 @@ private data class IncidentCategoryOption(
 
 @Composable
 fun ReportIncidentScreen(
-    viewModel: ReportIncidentViewModel? = if (LocalInspectionMode.current) null else remember {
-        runCatching { ReportIncidentViewModel(ReportIncidentRepoImpl()) }.getOrNull()
-    },
     onBackClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val viewModel: UiOnlyReportIncidentController? = remember { UiOnlyReportIncidentController() }
 
     val categories = remember {
         listOf(
@@ -143,10 +138,10 @@ fun ReportIncidentScreen(
                                 isSubmitting = false
                                 Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                                 if (success && !reportRef.isNullOrBlank()) {
-                                    val intent = Intent(context, TrackReportActivity::class.java).apply {
+                                    val intent = Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "TrackReportActivity").apply {
                                         putExtra("REPORT_ID", reportRef)
                                     }
-                                    context.startActivity(intent)
+                                    uiOnlyNavigate(context, intent)
                                     onBackClick()
                                 }
                             } ?: run {
@@ -479,6 +474,35 @@ private fun IncidentCategoryTile(
 @Composable
 fun ReportIncidentScreenPreview() {
     ResQTheme {
-        ReportIncidentScreen(viewModel = null)
+        ReportIncidentScreen()
     }
+}
+
+
+private data class ReportIncidentModel(
+    var id: String = "",
+    val reportRef: String = "",
+    val category: String = "Road Accident",
+    val location: String = "Thamel Marg, Kathmandu 44600",
+    val description: String = "",
+    val evidenceUriString: String = "",
+    val userId: String = "",
+    val status: String = "Officer En Route",
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+private class UiOnlyReportIncidentController {
+    fun submitIncidentReport(model: ReportIncidentModel, callback: (Boolean, String, String?) -> Unit) {
+        if (model.location.isBlank() || model.description.isBlank()) {
+            callback(false, "Please fill location and description", null)
+        } else {
+            callback(true, "Emergency report submitted (UI Preview)", "#RQ-4825")
+        }
+    }
+}
+
+
+private fun uiOnlyNavigate(context: android.content.Context, intent: Intent) {
+    val target = intent.getStringExtra("UI_TARGET") ?: "Next Screen"
+    android.widget.Toast.makeText(context, "UI Preview -> $target", android.widget.Toast.LENGTH_SHORT).show()
 }

@@ -47,11 +47,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.resq.R
-import com.example.resq.model.HospitalOption
-import com.example.resq.model.RequestAmbulanceModel
-import com.example.resq.repository.RequestAmbulanceRepoImpl
 import com.example.resq.ui.theme.ResQTheme
-import com.example.resq.viewmodel.RequestAmbulanceViewModel
 
 class RequestAmbulanceActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -75,12 +71,10 @@ class RequestAmbulanceActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RequestAmbulanceScreen(
-    viewModel: RequestAmbulanceViewModel? = if (LocalInspectionMode.current) null else remember {
-        runCatching { RequestAmbulanceViewModel(RequestAmbulanceRepoImpl()) }.getOrNull()
-    },
     onBackClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val viewModel: UiOnlyRequestAmbulanceController? = remember { UiOnlyRequestAmbulanceController() }
 
     var selectedEmergencyType by remember { mutableStateOf("Trauma / Accident") }
     var pickupLocation by remember { mutableStateOf("Durbar Marg, Near Narayanhiti Gate, Kathmandu") }
@@ -206,7 +200,7 @@ fun RequestAmbulanceScreen(
                                 val intent = Intent(Intent.ACTION_DIAL).apply {
                                     data = Uri.parse("tel:102")
                                 }
-                                context.startActivity(intent)
+                                uiOnlyNavigate(context, intent)
                             }
                             .padding(horizontal = 12.dp, vertical = 6.dp)
                     ) {
@@ -790,7 +784,7 @@ fun EmergencyChip(
 }
 
 @Composable
-fun HospitalOptionCard(
+private fun HospitalOptionCard(
     hospital: HospitalOption,
     isSelected: Boolean,
     onSelect: () -> Unit
@@ -867,7 +861,51 @@ fun HospitalOptionCard(
 fun RequestAmbulanceScreenPreview() {
     ResQTheme {
         RequestAmbulanceScreen(
-            viewModel = null
+            )
+    }
+}
+
+
+private data class HospitalOption(
+    val id: String = "",
+    val name: String = "",
+    val location: String = "",
+    val distanceKm: Double = 0.0,
+    val isNearest: Boolean = false,
+    val hasEr247: Boolean = true
+)
+
+private data class RequestAmbulanceModel(
+    var id: String = "",
+    val ambulanceUnit: String = "Bir Hospital ALS Unit 02",
+    val estimatedArrival: String = "5–7 mins",
+    val emergencyType: String = "Trauma / Accident",
+    val pickupLocation: String = "Durbar Marg, Near Narayanhiti Gate",
+    val patientCount: Int = 1,
+    val contactPhone: String = "+977-9841234567",
+    val selectedHospital: String = "Bir Hospital Trauma Center",
+    val status: String = "Pending Dispatch"
+)
+
+private class UiOnlyRequestAmbulanceController {
+    fun getHospitals(callback: (Boolean, List<HospitalOption>, String) -> Unit) {
+        callback(
+            true,
+            listOf(
+                HospitalOption("H1", "Bir Hospital Trauma Center", "Kanti Path, Kathmandu", 1.8, isNearest = true),
+                HospitalOption("H2", "TU Teaching Hospital", "Maharajgunj, Kathmandu", 3.4),
+                HospitalOption("H3", "Norvic International Hospital", "Thapathali, Kathmandu", 2.9)
+            ),
+            "Hospitals loaded (UI Preview)"
         )
     }
+    fun confirmAmbulanceDispatch(model: RequestAmbulanceModel, callback: (Boolean, String) -> Unit) {
+        callback(true, "Ambulance request submitted (UI Preview)")
+    }
+}
+
+
+private fun uiOnlyNavigate(context: android.content.Context, intent: Intent) {
+    val target = intent.getStringExtra("UI_TARGET") ?: "Next Screen"
+    android.widget.Toast.makeText(context, "UI Preview -> $target", android.widget.Toast.LENGTH_SHORT).show()
 }

@@ -52,10 +52,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.resq.R
-import com.example.resq.model.DashboardModel
-import com.example.resq.repository.DashboardRepoImpl
 import com.example.resq.ui.theme.ResQTheme
-import com.example.resq.viewmodel.DashboardViewModel
 
 class DashboardActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -81,13 +78,11 @@ class DashboardActivity : ComponentActivity() {
 
 @Composable
 fun DashboardScreen(
-    viewModel: DashboardViewModel? = if (LocalInspectionMode.current) null else remember {
-        runCatching { DashboardViewModel(DashboardRepoImpl()) }.getOrNull()
-    },
     initialRole: String = "Citizen",
     initialName: String = "Citizen"
 ) {
     val context = LocalContext.current
+    val viewModel: UiOnlyDashboardController? = remember { UiOnlyDashboardController() }
 
     var dashboardData by remember {
         mutableStateOf(
@@ -115,10 +110,10 @@ fun DashboardScreen(
                 onTabSelected = { tabIndex ->
                     selectedTab = tabIndex
                     when (tabIndex) {
-                        1 -> context.startActivity(Intent(context, MyReportsActivity::class.java))
-                        2 -> context.startActivity(Intent(context, MapActivity::class.java))
-                        3 -> context.startActivity(Intent(context, SupportActivity::class.java))
-                        4 -> context.startActivity(Intent(context, SettingsActivity::class.java))
+                        1 -> uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "MyReportsActivity"))
+                        2 -> uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "MapActivity"))
+                        3 -> uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "SupportActivity"))
+                        4 -> uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "SettingsActivity"))
                     }
                 }
             )
@@ -159,7 +154,7 @@ fun DashboardScreen(
                         Box {
                             IconButton(
                                 onClick = {
-                                    context.startActivity(Intent(context, NotificationsActivity::class.java))
+                                    uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "NotificationsActivity"))
                                 },
                                 modifier = Modifier
                                     .size(40.dp)
@@ -262,10 +257,10 @@ fun DashboardScreen(
                                     onClick = {
                                         isProfileMenuExpanded = false
                                         viewModel?.signOut()
-                                        val intent = Intent(context, ResqLoginActivity::class.java).apply {
+                                        val intent = Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "ResqLoginActivity").apply {
                                             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
                                         }
-                                        context.startActivity(intent)
+                                        uiOnlyNavigate(context, intent)
                                         (context as? ComponentActivity)?.finish()
                                     }
                                 )
@@ -333,7 +328,7 @@ fun DashboardScreen(
                                     val intent = Intent(Intent.ACTION_DIAL).apply {
                                         data = Uri.parse("tel:${dashboardData.emergencyPhone}")
                                     }
-                                    context.startActivity(intent)
+                                    uiOnlyNavigate(context, intent)
                                 },
                             shape = RoundedCornerShape(20.dp),
                             border = BorderStroke(1.dp, Color(0xFFFFE4E6)),
@@ -406,7 +401,7 @@ fun DashboardScreen(
                                 iconResId = null,
                                 vectorIcon = Icons.Outlined.Shield,
                                 onClick = {
-                                    context.startActivity(Intent(context, ReportIncidentActivity::class.java))
+                                    uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "ReportIncidentActivity"))
                                 },
                                 modifier = Modifier.weight(1f)
                             )
@@ -417,8 +412,8 @@ fun DashboardScreen(
                                 iconResId = R.drawable.ic_ambulance,
                                 vectorIcon = null,
                                 onClick = {
-                                    val intent = Intent(context, RequestAmbulanceActivity::class.java)
-                                    context.startActivity(intent)
+                                    val intent = Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "RequestAmbulanceActivity")
+                                    uiOnlyNavigate(context, intent)
                                 },
                                 modifier = Modifier.weight(1f)
                             )
@@ -436,7 +431,7 @@ fun DashboardScreen(
                                 iconResId = null,
                                 vectorIcon = Icons.Outlined.LocationOn,
                                 onClick = {
-                                    context.startActivity(Intent(context, FindNearbyPoliceActivity::class.java))
+                                    uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "FindNearbyPoliceActivity"))
                                 },
                                 modifier = Modifier.weight(1f)
                             )
@@ -447,7 +442,7 @@ fun DashboardScreen(
                                 iconResId = null,
                                 vectorIcon = Icons.Outlined.AltRoute,
                                 onClick = {
-                                    context.startActivity(Intent(context, TrackReportActivity::class.java))
+                                    uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "TrackReportActivity"))
                                 },
                                 modifier = Modifier.weight(1f)
                             )
@@ -545,7 +540,7 @@ fun DashboardScreen(
 
                                     Button(
                                         onClick = {
-                                            context.startActivity(Intent(context, MapActivity::class.java))
+                                            uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "MapActivity"))
                                         },
                                         shape = RoundedCornerShape(10.dp),
                                         colors = ButtonDefaults.buttonColors(
@@ -604,8 +599,8 @@ fun DashboardScreen(
 
                                     Button(
                                         onClick = {
-                                            val intent = Intent(context, RequestAmbulanceActivity::class.java)
-                                            context.startActivity(intent)
+                                            val intent = Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "RequestAmbulanceActivity")
+                                            uiOnlyNavigate(context, intent)
                                         },
                                         shape = RoundedCornerShape(10.dp),
                                         colors = ButtonDefaults.buttonColors(
@@ -678,7 +673,7 @@ fun DashboardScreen(
 
                                 Button(
                                     onClick = {
-                                        context.startActivity(Intent(context, SupportActivity::class.java))
+                                        uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "SupportActivity"))
                                     },
                                     shape = RoundedCornerShape(20.dp),
                                     colors = ButtonDefaults.buttonColors(
@@ -758,7 +753,7 @@ fun QuickActionCard(
 }
 
 @Composable
-fun DashboardBottomNavBar(
+private fun DashboardBottomNavBar(
     selectedTab: Int,
     onTabSelected: (Int) -> Unit
 ) {
@@ -808,7 +803,40 @@ fun DashboardBottomNavBar(
 fun DashboardScreenPreview() {
     ResQTheme {
         DashboardScreen(
-            viewModel = null
-        )
+            )
     }
+}
+
+
+private data class EmergencyServiceItem(
+    val id: String = "",
+    val title: String = "",
+    val distanceKm: Double = 0.0,
+    val type: String = "Police",
+    val actionText: String = "Get Directions"
+)
+
+private data class DashboardModel(
+    val userName: String = "Aarav Shrestha",
+    val userRole: String = "Citizen",
+    val userEmail: String = "aarav@resq.app",
+    val notificationCount: Int = 3,
+    val emergencyPhone: String = "100",
+    val nearbyServices: List<EmergencyServiceItem> = listOf(
+        EmergencyServiceItem("1", "Tourist Police Circle Thamel", 0.9, "Police", "Get Directions"),
+        EmergencyServiceItem("2", "Bir Hospital Trauma Center", 1.8, "Hospital", "Request Ambulance")
+    )
+)
+
+private class UiOnlyDashboardController {
+    fun observeDashboardData(roleHint: String? = null, callback: (Boolean, DashboardModel, String) -> Unit) {
+        callback(true, DashboardModel(userRole = roleHint ?: "Citizen"), "Preview loaded")
+    }
+    fun signOut() {}
+}
+
+
+private fun uiOnlyNavigate(context: android.content.Context, intent: Intent) {
+    val target = intent.getStringExtra("UI_TARGET") ?: "Next Screen"
+    android.widget.Toast.makeText(context, "UI Preview -> $target", android.widget.Toast.LENGTH_SHORT).show()
 }

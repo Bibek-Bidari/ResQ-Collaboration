@@ -1,4 +1,5 @@
 package com.example.resq.view
+import android.content.Intent
 
 import android.os.Bundle
 import android.widget.Toast
@@ -27,9 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.resq.repository.PoliceSettingsRepoImpl
 import com.example.resq.ui.theme.ResQTheme
-import com.example.resq.viewmodel.PoliceSettingsViewModel
 
 class PoliceSettingsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -49,12 +48,9 @@ class PoliceSettingsActivity : ComponentActivity() {
 }
 
 @Composable
-fun PoliceSettingsScreen(
-    viewModel: PoliceSettingsViewModel? = if (LocalInspectionMode.current) null else remember {
-        runCatching { PoliceSettingsViewModel(PoliceSettingsRepoImpl()) }.getOrNull()
-    }
-) {
+fun PoliceSettingsScreen() {
     val context = LocalContext.current
+    val viewModel: UiOnlyPoliceSettingsController? = remember { UiOnlyPoliceSettingsController() }
     var name by remember { mutableStateOf("SI Bikram Thapa") }
     var phone by remember { mutableStateOf("+977-9841-998877") }
     var soundAlerts by remember { mutableStateOf(true) }
@@ -305,6 +301,31 @@ fun PoliceSettingsScreen(
 @Composable
 fun PoliceSettingsPreview() {
     ResQTheme {
-        PoliceSettingsScreen(viewModel = null)
+        PoliceSettingsScreen()
     }
+}
+
+
+private data class PoliceSettingsModel(
+    val fullName: String = "SI Bikram Thapa",
+    val badgeId: String = "NP-2041",
+    val email: String = "bikram.thapa@nepalpolice.gov.np",
+    val phone: String = "+977-9841-998877",
+    val station: String = "Metropolitan Police Circle, Thamel",
+    val unit: String = "Ktm-04 Quick Response Team",
+    val isVerified: Boolean = true,
+    val dispatchSoundAlerts: Boolean = true
+)
+
+private class UiOnlyPoliceSettingsController {
+    fun getSettings(callback: (Boolean, PoliceSettingsModel, String) -> Unit) = callback(true, PoliceSettingsModel(), "Loaded")
+    fun updateProfile(name: String, phone: String, callback: (Boolean, String) -> Unit) = callback(true, "Profile updated (UI Preview)")
+    fun updatePassword(curPw: String, newPw: String, callback: (Boolean, String) -> Unit) = callback(true, "Password updated (UI Preview)")
+    fun signOut(callback: (Boolean, String) -> Unit) = callback(true, "Signed out (UI Preview)")
+}
+
+
+private fun uiOnlyNavigate(context: android.content.Context, intent: Intent) {
+    val target = intent.getStringExtra("UI_TARGET") ?: "Next Screen"
+    android.widget.Toast.makeText(context, "UI Preview -> $target", android.widget.Toast.LENGTH_SHORT).show()
 }

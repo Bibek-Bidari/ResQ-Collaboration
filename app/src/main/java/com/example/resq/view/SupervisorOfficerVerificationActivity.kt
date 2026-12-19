@@ -1,4 +1,5 @@
 package com.example.resq.view
+import android.content.Intent
 
 import android.os.Bundle
 import android.widget.Toast
@@ -28,10 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.resq.model.SupervisorOfficerVerificationModel
-import com.example.resq.repository.SupervisorOfficerVerificationRepoImpl
 import com.example.resq.ui.theme.ResQTheme
-import com.example.resq.viewmodel.SupervisorOfficerVerificationViewModel
 
 class SupervisorOfficerVerificationActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,12 +49,9 @@ class SupervisorOfficerVerificationActivity : ComponentActivity() {
 }
 
 @Composable
-fun SupervisorOfficerVerificationScreen(
-    viewModel: SupervisorOfficerVerificationViewModel? = if (LocalInspectionMode.current) null else remember {
-        runCatching { SupervisorOfficerVerificationViewModel(SupervisorOfficerVerificationRepoImpl()) }.getOrNull()
-    }
-) {
+fun SupervisorOfficerVerificationScreen() {
     val context = LocalContext.current
+    val viewModel: UiOnlySupervisorOfficerVerifyController? = remember { UiOnlySupervisorOfficerVerifyController() }
     var verificationModel by remember { mutableStateOf(SupervisorOfficerVerificationModel()) }
     var selectedFilter by remember { mutableStateOf("Pending") }
     var selectedReviewId by remember { mutableStateOf("VER-01") }
@@ -425,6 +420,46 @@ private fun VerificationSummaryTile(
 @Composable
 fun SupervisorOfficerVerificationPreview() {
     ResQTheme {
-        SupervisorOfficerVerificationScreen(viewModel = null)
+        SupervisorOfficerVerificationScreen()
     }
+}
+
+
+private data class SupervisorOfficerVerificationItem(
+    val id: String,
+    val officerName: String,
+    val badgeId: String,
+    val rangeOrStation: String,
+    val appliedDate: String,
+    val phone: String,
+    val email: String,
+    val address: String,
+    val status: String
+)
+
+private data class SupervisorOfficerVerificationModel(
+    val applications: List<SupervisorOfficerVerificationItem> = listOf(
+        SupervisorOfficerVerificationItem("VER-01", "ASI Bikram Magar", "NP-2614", "Lalitpur Range", "30 Nov 2026", "+977-9849-118204", "bikram.magar@nepalpolice.gov.np", "Jawalakhel, Lalitpur", "Pending"),
+        SupervisorOfficerVerificationItem("VER-02", "SI Priya Rai", "NP-2708", "Kathmandu Metropolitan HQ", "01 Dec 2026", "+977-9841-662310", "priya.rai@nepalpolice.gov.np", "Maharajgunj, Kathmandu", "Pending"),
+        SupervisorOfficerVerificationItem("VER-03", "Insp. Ramesh Thapa", "NP-2041", "Lazimpat Circle", "18 Nov 2026", "+977-9851-334455", "ramesh.thapa@nepalpolice.gov.np", "Lazimpat, Kathmandu", "Approved")
+    ),
+    val pendingCount: Int = 2,
+    val approvedCount: Int = 1,
+    val rejectedCount: Int = 0
+)
+
+private class UiOnlySupervisorOfficerVerifyController {
+    private var model = SupervisorOfficerVerificationModel()
+    fun getApplications(callback: (Boolean, SupervisorOfficerVerificationModel, String) -> Unit) = callback(true, model, "Loaded")
+    fun updateOfficerStatus(id: String, newStatus: String, callback: (Boolean, String) -> Unit) {
+        val list = model.applications.map { if (it.id == id) it.copy(status = newStatus) else it }
+        model = model.copy(applications = list, pendingCount = list.count { it.status == "Pending" }, approvedCount = list.count { it.status == "Approved" }, rejectedCount = list.count { it.status == "Rejected" })
+        callback(true, "Officer marked $newStatus (UI Preview)")
+    }
+}
+
+
+private fun uiOnlyNavigate(context: android.content.Context, intent: Intent) {
+    val target = intent.getStringExtra("UI_TARGET") ?: "Next Screen"
+    android.widget.Toast.makeText(context, "UI Preview -> $target", android.widget.Toast.LENGTH_SHORT).show()
 }

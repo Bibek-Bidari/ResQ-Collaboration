@@ -1,4 +1,5 @@
 package com.example.resq.view
+import android.widget.Toast
 
 import android.content.Intent
 import android.os.Bundle
@@ -31,10 +32,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.example.resq.model.SuperAdminHomeModel
-import com.example.resq.repository.SuperAdminHomeRepoImpl
 import com.example.resq.ui.theme.ResQTheme
-import com.example.resq.viewmodel.SuperAdminHomeViewModel
 
 class SuperAdminHomeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,12 +54,10 @@ class SuperAdminHomeActivity : ComponentActivity() {
 
 @Composable
 fun SuperAdminHomeScreen(
-    adminName: String = "Rajendra Karki",
-    viewModel: SuperAdminHomeViewModel? = if (LocalInspectionMode.current) null else remember {
-        runCatching { SuperAdminHomeViewModel(SuperAdminHomeRepoImpl()) }.getOrNull()
-    }
+    adminName: String = "Rajendra Karki"
 ) {
     val context = LocalContext.current
+    val viewModel: UiOnlySuperAdminHomeController? = remember { UiOnlySuperAdminHomeController() }
     val lifecycleOwner = LocalLifecycleOwner.current
     var homeModel by remember { mutableStateOf(SuperAdminHomeModel(adminName = adminName)) }
     var showAllActivities by remember { mutableStateOf(false) }
@@ -161,7 +157,7 @@ fun SuperAdminHomeScreen(
                                 badgeTextColor = ResqDarkNavy,
                                 modifier = Modifier.weight(1f),
                                 onClick = {
-                                    context.startActivity(Intent(context, SuperAdminSupervisorsActivity::class.java))
+                                    uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "SuperAdminSupervisorsActivity"))
                                 }
                             )
                             ResqKpiGridCard(
@@ -194,7 +190,7 @@ fun SuperAdminHomeScreen(
                                 badgeTextColor = ResqWarningAmber,
                                 modifier = Modifier.weight(1f),
                                 onClick = {
-                                    context.startActivity(Intent(context, SuperAdminInviteActivity::class.java))
+                                    uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "SuperAdminInviteActivity"))
                                 }
                             )
                             ResqKpiGridCard(
@@ -226,7 +222,7 @@ fun SuperAdminHomeScreen(
                         ) {
                             Button(
                                 onClick = {
-                                    context.startActivity(Intent(context, SuperAdminInviteActivity::class.java))
+                                    uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "SuperAdminInviteActivity"))
                                 },
                                 shape = CircleShape,
                                 colors = ButtonDefaults.buttonColors(
@@ -242,7 +238,7 @@ fun SuperAdminHomeScreen(
                             }
                             Button(
                                 onClick = {
-                                    context.startActivity(Intent(context, SuperAdminSupervisorsActivity::class.java))
+                                    uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "SuperAdminSupervisorsActivity"))
                                 },
                                 shape = CircleShape,
                                 colors = ButtonDefaults.buttonColors(
@@ -362,6 +358,40 @@ fun SuperAdminHomeScreen(
 @Composable
 fun SuperAdminHomePreview() {
     ResQTheme {
-        SuperAdminHomeScreen(viewModel = null)
+        SuperAdminHomeScreen()
     }
+}
+
+
+private data class SuperAdminActivityItem(
+    val id: String,
+    val title: String,
+    val subtitle: String,
+    val timeAgo: String,
+    val category: String
+)
+
+private data class SuperAdminHomeModel(
+    val adminName: String = "Rajendra Karki",
+    val commandTitle: String = "Central Command Nepal",
+    val totalSupervisors: Int = 24,
+    val activeSupervisors: Int = 19,
+    val pendingInvitations: Int = 5,
+    val totalPoliceOfficers: Int = 186,
+    val recentActivities: List<SuperAdminActivityItem> = listOf(
+        SuperAdminActivityItem("ACT-1", "New Supervisor Invited", "anita.basnet@resq.gov.np · Patan", "12m ago", "INVITED"),
+        SuperAdminActivityItem("ACT-2", "Supervisor Registered", "Bibek Adhikari · Kathmandu HQ", "2h ago", "REGISTERED")
+    )
+)
+
+private class UiOnlySuperAdminHomeController {
+    fun getHomeOverview(adminNameHint: String? = null, callback: (Boolean, SuperAdminHomeModel, String) -> Unit) {
+        callback(true, SuperAdminHomeModel(adminName = adminNameHint?.takeIf { it.isNotBlank() } ?: "Rajendra Karki"), "Loaded")
+    }
+}
+
+
+private fun uiOnlyNavigate(context: android.content.Context, intent: Intent) {
+    val target = intent.getStringExtra("UI_TARGET") ?: "Next Screen"
+    android.widget.Toast.makeText(context, "UI Preview -> $target", android.widget.Toast.LENGTH_SHORT).show()
 }
