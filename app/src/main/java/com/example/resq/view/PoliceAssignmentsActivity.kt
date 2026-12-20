@@ -401,7 +401,12 @@ fun PoliceAssignmentsScreen(
 
                                         OutlinedButton(
                                             onClick = {
-                                                context.startActivity(Intent(context, MapActivity::class.java))
+                                                launchDirectGoogleMapsNavigation(
+                                                    context = context,
+                                                    latitude = target.latitude,
+                                                    longitude = target.longitude,
+                                                    label = target.location
+                                                )
                                             },
                                             shape = RoundedCornerShape(12.dp),
                                             border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
@@ -409,7 +414,7 @@ fun PoliceAssignmentsScreen(
                                                 .weight(1f)
                                                 .height(44.dp)
                                         ) {
-                                            Text("Route on Map", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = ResqDarkNavy)
+                                            Text("Start Navigation", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = ResqDarkNavy)
                                         }
                                     }
                                 }
