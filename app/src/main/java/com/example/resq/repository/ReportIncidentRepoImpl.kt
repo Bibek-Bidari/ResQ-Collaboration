@@ -1,9 +1,11 @@
 package com.example.resq.repository
 
 import com.example.resq.model.CitizenReportItem
+import com.example.resq.model.PoliceAssignmentItem
 import com.example.resq.model.ReportIncidentModel
 import com.example.resq.model.ResqUiStateStore
 import com.google.firebase.auth.FirebaseAuth
+import java.util.Locale
 import kotlin.random.Random
 
 class ReportIncidentRepoImpl : ReportIncidentRepo {
@@ -42,6 +44,32 @@ class ReportIncidentRepoImpl : ReportIncidentRepo {
             evidenceAttached = model.evidenceUriString.isNotBlank()
         )
         ResqUiStateStore.citizenReports.add(0, uiReport)
+
+        ResqUiStateStore.policeAssignments.add(
+            0,
+            PoliceAssignmentItem(
+                assignmentId = reportRef,
+                title = "${model.category} — $areaShort",
+                category = model.category,
+                location = model.location.trim(),
+                distanceKm = "0.9 km",
+                etaText = "ETA 4 mins",
+                severity = "HIGH",
+                status = "PENDING",
+                timeAgo = "Just now",
+                citizenName = auth.currentUser?.displayName?.takeIf { it.isNotBlank() } ?: "Citizen Reporter",
+                citizenPhone = "+977-9800-000000",
+                coordinatesText = String.format(
+                    Locale.US,
+                    "%.4f, %.4f (GPS Verified)",
+                    model.latitude,
+                    model.longitude
+                ),
+                description = model.description.trim(),
+                latitude = model.latitude,
+                longitude = model.longitude
+            )
+        )
 
         val payload = model.copy(
             id = recordKey,
