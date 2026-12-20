@@ -398,7 +398,12 @@ fun PoliceDashboardScreen(
                                         }
                                         OutlinedButton(
                                             onClick = {
-                                                uiOnlyNavigate(context, Intent("com.example.resq.UI_PREVIEW").putExtra("UI_TARGET", "MapActivity"))
+                                                launchDirectGoogleMapsNavigation(
+                                                    context = context,
+                                                    latitude = currentActive.latitude,
+                                                    longitude = currentActive.longitude,
+                                                    label = currentActive.location
+                                                )
                                             },
                                             shape = RoundedCornerShape(12.dp),
                                             border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
@@ -406,7 +411,7 @@ fun PoliceDashboardScreen(
                                                 .weight(1f)
                                                 .height(40.dp)
                                         ) {
-                                            Text("Navigate Map", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ResqDarkNavy)
+                                            Text("Start Navigation", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ResqDarkNavy)
                                         }
                                     }
                                 }

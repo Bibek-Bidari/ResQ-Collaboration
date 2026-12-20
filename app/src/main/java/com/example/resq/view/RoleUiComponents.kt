@@ -1,6 +1,7 @@
 package com.example.resq.view
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -793,4 +794,29 @@ fun ResqAboutDialog(onDismiss: () -> Unit) {
 private fun uiOnlyNavigate(context: android.content.Context, intent: Intent) {
     val target = intent.getStringExtra("UI_TARGET") ?: "Next Screen"
     android.widget.Toast.makeText(context, "UI Preview -> $target", android.widget.Toast.LENGTH_SHORT).show()
+}
+
+fun launchDirectGoogleMapsNavigation(
+    context: Context,
+    latitude: Double,
+    longitude: Double,
+    label: String = ""
+) {
+    val navUri = Uri.parse("google.navigation:q=$latitude,$longitude&mode=d")
+    val mapsIntent = Intent(Intent.ACTION_VIEW, navUri).apply {
+        setPackage("com.google.android.apps.maps")
+    }
+    try {
+        context.startActivity(mapsIntent)
+    } catch (_: Exception) {
+        val fallbackUri = Uri.parse(
+            "https://www.google.com/maps/dir/?api=1&destination=$latitude,$longitude&travelmode=driving"
+        )
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, fallbackUri))
+        } catch (_: Exception) {
+            val geoLabel = label.ifBlank { "$latitude, $longitude" }
+            Toast.makeText(context, "Unable to open navigation for $geoLabel", Toast.LENGTH_SHORT).show()
+        }
+    }
 }
