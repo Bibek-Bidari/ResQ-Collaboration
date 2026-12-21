@@ -41,7 +41,8 @@ class ReportIncidentRepoImpl : ReportIncidentRepo {
             reportedAt = "Just now",
             summaryText = "Assigned to SI Bikram Thapa · ETA 4 mins",
             description = model.description.trim(),
-            evidenceAttached = model.evidenceUriString.isNotBlank()
+            evidenceAttached = model.evidenceUriString.isNotBlank(),
+            evidenceUriString = model.evidenceUriString
         )
         ResqUiStateStore.citizenReports.add(0, uiReport)
 
@@ -67,7 +68,8 @@ class ReportIncidentRepoImpl : ReportIncidentRepo {
                 ),
                 description = model.description.trim(),
                 latitude = model.latitude,
-                longitude = model.longitude
+                longitude = model.longitude,
+                evidenceUriString = model.evidenceUriString
             )
         )
 

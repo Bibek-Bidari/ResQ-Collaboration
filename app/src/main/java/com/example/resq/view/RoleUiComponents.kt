@@ -295,10 +295,22 @@ fun ResqHeroBannerHeader(
     }
 }
 
+fun clearResqRememberMeSession(context: Context) {
+    context.getSharedPreferences("resq_auth_prefs", Context.MODE_PRIVATE)
+        .edit()
+        .putBoolean("remember_me", false)
+        .remove("saved_uid")
+        .remove("saved_name")
+        .remove("saved_role")
+        .apply()
+}
+
 fun performRoleLogout(context: android.content.Context) {
     runCatching { FirebaseAuth.getInstance().signOut() }
+    clearResqRememberMeSession(context)
     val intent = Intent(context, ResqLoginActivity::class.java).apply {
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        putExtra("FROM_LOGOUT", true)
     }
     context.startActivity(intent)
     (context as? ComponentActivity)?.finish()

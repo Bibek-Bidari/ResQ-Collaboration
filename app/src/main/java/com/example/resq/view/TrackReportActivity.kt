@@ -28,12 +28,14 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
 import com.example.resq.model.TrackReportModel
 import com.example.resq.repository.TrackReportRepoImpl
 import com.example.resq.ui.theme.ResQTheme
@@ -273,6 +275,39 @@ fun TrackReportScreen(
                             contentDescription = "Call Officer",
                             tint = ResqSuccessGreen,
                             modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+
+            if (report.evidenceUriString.isNotBlank()) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp)
+                    ) {
+                        Text(
+                            text = "Attached Evidence",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = ResqDarkNavy
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        AsyncImage(
+                            model = report.evidenceUriString,
+                            contentDescription = "Incident Evidence",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(180.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Color(0xFFF1F5F9))
                         )
                     }
                 }
