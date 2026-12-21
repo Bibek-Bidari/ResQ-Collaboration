@@ -20,12 +20,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
 import com.example.resq.model.PoliceAssignmentsModel
 import com.example.resq.repository.PoliceAssignmentsRepoImpl
 import com.example.resq.ui.theme.ResQTheme
@@ -299,6 +301,27 @@ fun PoliceAssignmentsScreen(
                                                 color = ResqTextMuted
                                             )
                                         }
+                                    }
+
+                                    if (target.evidenceUriString.isNotBlank()) {
+                                        Spacer(modifier = Modifier.height(10.dp))
+                                        Text(
+                                            text = "INCIDENT EVIDENCE",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = ResqTextMuted
+                                        )
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        AsyncImage(
+                                            model = target.evidenceUriString,
+                                            contentDescription = "Incident Evidence",
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(160.dp)
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(Color(0xFFF1F5F9))
+                                        )
                                     }
 
                                     Spacer(modifier = Modifier.height(12.dp))
