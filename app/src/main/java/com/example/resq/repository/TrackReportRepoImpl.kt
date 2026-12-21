@@ -51,6 +51,7 @@ class TrackReportRepoImpl : TrackReportRepo {
             officerDistance = report.distanceKm,
             officerPhone = report.officerPhone,
             summaryText = report.summaryText,
+            evidenceUriString = report.evidenceUriString,
             timelineSteps = steps
         )
         callback(true, model, "Tracking status loaded")
