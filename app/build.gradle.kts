@@ -51,6 +51,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.firebase.auth)
     implementation(libs.firebase.database)
+    implementation(libs.firebase.messaging)
     implementation(libs.googleid)
     implementation("org.maplibre.gl:android-sdk-opengl:13.6.1")
     implementation("com.google.android.gms:play-services-location:21.3.0")
