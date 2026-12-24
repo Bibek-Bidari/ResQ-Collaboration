@@ -20,4 +20,8 @@ class NotificationsViewModel(
     fun markAllAsRead(callback: (Boolean, String) -> Unit) {
         repository.markAllAsRead(callback)
     }
+
+    fun registerFcmToken(uid: String, token: String, callback: (Boolean, String) -> Unit = { _, _ -> }) {
+        repository.registerFcmToken(uid, token, callback)
+    }
 }
