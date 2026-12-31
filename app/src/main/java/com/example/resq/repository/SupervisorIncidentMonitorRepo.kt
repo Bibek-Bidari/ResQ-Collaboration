@@ -11,4 +11,24 @@ interface SupervisorIncidentMonitorRepo {
         incidentId: String,
         callback: (Boolean, String) -> Unit
     )
+
+    fun assignSupportingOfficer(
+        incidentId: String,
+        officerName: String,
+        officerBadge: String = "",
+        callback: (Boolean, String) -> Unit
+    )
+
+    fun reassignPrimaryOfficer(
+        incidentId: String,
+        newOfficerName: String,
+        newOfficerBadge: String,
+        reason: String,
+        callback: (Boolean, String) -> Unit
+    )
+
+    fun evaluateSlaBreaches(
+        slaLimitMinutes: Long = 10L,
+        nowMillis: Long = System.currentTimeMillis()
+    ): List<String>
 }
