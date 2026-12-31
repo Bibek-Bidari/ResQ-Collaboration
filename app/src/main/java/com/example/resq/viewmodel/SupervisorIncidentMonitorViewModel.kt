@@ -21,4 +21,28 @@ class SupervisorIncidentMonitorViewModel(
     ) {
         repository.escalateIncident(incidentId, callback)
     }
+
+    fun assignSupportingOfficer(
+        incidentId: String,
+        officerName: String,
+        officerBadge: String = "",
+        callback: (Boolean, String) -> Unit
+    ) {
+        repository.assignSupportingOfficer(incidentId, officerName, officerBadge, callback)
+    }
+
+    fun reassignPrimaryOfficer(
+        incidentId: String,
+        newOfficerName: String,
+        newOfficerBadge: String,
+        reason: String,
+        callback: (Boolean, String) -> Unit
+    ) {
+        repository.reassignPrimaryOfficer(incidentId, newOfficerName, newOfficerBadge, reason, callback)
+    }
+
+    fun evaluateSlaBreaches(
+        slaLimitMinutes: Long = 10L,
+        nowMillis: Long = System.currentTimeMillis()
+    ): List<String> = repository.evaluateSlaBreaches(slaLimitMinutes, nowMillis)
 }
